@@ -5,7 +5,8 @@ A system equaliser for Windows. This repository is the download page — grab th
 ## Download
 
 * **[AviqualizerSetup.exe](AviqualizerSetup.exe)** — the installer, with VB-CABLE routing included
-* [Latest release](https://github.com/joeyavivi83-pixel/Aviqualizer/releases/latest) — same installer plus the user manual in landscape and portrait PDF
+* **[Aviqualizer-Manual-Landscape.pdf](Aviqualizer-Manual-Landscape.pdf)** — the 14-page user manual
+* [Latest release](https://github.com/joeyavivi83-pixel/Aviqualizer/releases/latest) — the same files in one place
 
 Run the setup, then restart Windows if the cable driver asks for it. It installs to `C:\Program Files\Aviqualizer`, adds a Start menu shortcut and an entry in Apps & features. Uninstall with `Uninstall.exe /uninstall /silent`; your presets are kept.
 
