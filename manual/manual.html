@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aviqualizer — User Manual</title>
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #000; }
+  body {
+    font-family: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+    color: #E9E4DE; font-size: 13px; line-height: 1.55;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page {
+    position: relative; width: 1123px; height: 794px; overflow: hidden;
+    page-break-after: always; break-after: page;
+    background: #08080A url("../Aviqualizer/Assets/background.jpg") center/cover no-repeat;
+    padding: 44px 60px 46px;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page::after {
+    content: attr(data-page);
+    position: absolute; right: 60px; bottom: 18px;
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #6A625B;
+  }
+  .page::before {
+    content: "Aviqualizer · User Manual";
+    position: absolute; left: 60px; bottom: 18px;
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #6A625B;
+  }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.5px; color: #FFF3E6; }
+  h2 { font-size: 15px; margin: 22px 0 8px; color: #FF8A22; letter-spacing: 0.02em; }
+  h2:first-child { margin-top: 0; }
+  p { margin: 0 0 9px; }
+  .lead { font-size: 35px; font-weight: 700; letter-spacing: -0.6px; margin: 0; color: #FFF3E6; }
+  .kicker { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #FF8A22; margin: 0 0 10px; }
+  .sub { color: #B6ABA2; font-size: 13.5px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 26px; }
+  .rule { height: 1px; background: linear-gradient(90deg, #FF8A22, rgba(255,138,34,0)); margin: 14px 0 16px; }
+  img.shot {
+    width: 100%; border-radius: 10px; border: 1px solid #2A2A2E; display: block;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.6);
+  }
+  .caption { font-size: 10.5px; color: #7C736C; margin-top: 7px; letter-spacing: 0.04em; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  th, td { text-align: left; padding: 6px 10px 6px 0; vertical-align: top; border-bottom: 1px solid #1D1D20; }
+  th { color: #FF8A22; font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  td b { color: #FFF3E6; }
+  ul { margin: 0 0 8px; padding-left: 17px; }
+  li { margin-bottom: 5px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; color: #FFD9A0; background: #141416; padding: 1px 5px; border-radius: 4px; }
+  .num { display: inline-flex; width: 17px; height: 17px; border-radius: 50%; align-items: center; justify-content: center;
+         background: #FF8A22; color: #1A0B00; font-size: 10px; font-weight: 700; margin-right: 7px; }
+  .card { background: rgba(12,12,14,0.82); border: 1px solid #202024; border-radius: 12px; padding: 14px 16px; }
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 24px; }
+  .tips .card { padding: 12px 14px; font-size: 11.8px; line-height: 1.5; }
+  .tips .card b { color: #FF8A22; display: block; margin-bottom: 3px; font-size: 11px;
+                  letter-spacing: 0.08em; text-transform: uppercase; }
+  .toc { font-size: 12.5px; }
+  .toc div { display: flex; justify-content: space-between; border-bottom: 1px dotted #26262A; padding: 5px 0; }
+  .toc span:last-child { color: #FF8A22; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .thumbs figure { margin: 0; }
+  .thumbs img { width: 100%; border-radius: 8px; border: 1px solid #26262A; display: block; }
+  .thumbs figcaption { font-size: 10.5px; color: #A79D95; margin-top: 5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .cover { padding: 0; }
+  .cover::before, .cover::after { content: none !important; display: none !important; }
+  .cover .art { position: absolute; inset: 0; background: url("img/cover.jpg") center/cover no-repeat; }
+  .cover .veil {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.46) 0%, rgba(0,0,0,0.30) 34%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.94) 88%);
+  }
+  .cover .inner { position: absolute; left: 60px; right: 60px; bottom: 58px; }
+  .cover .inner .lead { font-size: 62px; letter-spacing: -1.4px; }
+  .cover .rule { width: 240px; margin: 16px 0 14px; }
+  .cover .strap { font-size: 14px; color: #D6CCC3; max-width: 640px; }
+  .cover .meta { position: absolute; right: 60px; top: 40px; text-align: right; font-size: 10.5px; letter-spacing: 0.18em;
+                 text-transform: uppercase; color: #F4ECE4; background: rgba(0,0,0,0.55);
+                 padding: 8px 14px; border-radius: 10px; line-height: 1.7; }
+  .badge { display: inline-block; border: 1px solid #FF8A22; color: #FF8A22; border-radius: 100px;
+           padding: 3px 12px; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .retro-chip { display:inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .cover .covermark { display: block; width: 660px; margin: 2px 0 10px; }
+  .tips2 { grid-template-columns: 1fr 1fr; }
+
+  /* ================= PORTRAIT VARIANT =================
+     Open manual.html#portrait to swap @page for A4 portrait and reflow the
+     fixed pages: the two-column spreads stack, images shrink to the narrower
+     measure, and the tall pages use slightly tighter card text. */
+  html.portrait .page { width: 794px; height: 1123px; padding: 32px 46px 44px; }
+  html.portrait h1 { font-size: 30px; }
+  html.portrait .page::before { left: 46px; bottom: 15px; }
+  html.portrait .page::after { right: 46px; bottom: 15px; }
+  html.portrait .cols2 { grid-template-columns: 1fr !important; gap: 14px !important; }
+  html.portrait .cols3 { grid-template-columns: 1fr 1fr !important; gap: 0 22px !important; }
+  html.portrait .tips { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; margin-top: 16px !important; }
+  html.portrait .tips .card { padding: 11px 12px; font-size: 10.8px; }
+  html.portrait .tips.tips2 { grid-template-columns: 1fr 1fr !important; }
+  html.portrait .thumbs { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
+  html.portrait .cover .inner { left: 46px; right: 46px; bottom: 52px; }
+  html.portrait .cover .covermark { width: 600px; }
+  html.portrait .cover .art { background-position: 34% center; }
+  html.portrait .cover .meta { right: 46px; top: 32px; }
+  html.portrait .page[data-page="3"] img.shot { width: 580px !important; }
+  /* the two setup shots stay side by side: they are the page's subject */
+  html.portrait .page[data-page="4"] .cols2 { grid-template-columns: 1fr 1fr !important; gap: 0 16px !important; }
+  html.portrait .page[data-page="4"] img.shot { width: 340px !important; }
+  html.portrait .page[data-page="5"] img.shot { width: 690px !important; }
+  html.portrait .page[data-page="6"] img.shot { width: 620px !important; }
+  html.portrait .page[data-page="7"] img.shot { width: 600px !important; }
+  html.portrait .page[data-page="8"] img.shot { width: 590px !important; }
+  html.portrait .page[data-page="9"] img.shot { width: 660px !important; }
+  html.portrait .page[data-page="11"] img.shot { width: 690px !important; }
+  html.portrait .page[data-page="11"] .cols3 { grid-template-columns: repeat(3, 1fr) !important; gap: 0 12px !important; }
+  html.portrait .page[data-page="12"] img.shot { width: 520px !important; }
+  html.portrait .page[data-page="13"] table { font-size: 12.8px; }
+  html.portrait .page[data-page="13"] td { padding: 10px 12px 10px 0; }
+  html.portrait .page[data-page="13"] th { padding-bottom: 9px; }
+</style>
+<script>
+  /* #portrait: same source, A4 portrait page box. */
+  if (location.hash.slice(1) === 'portrait') {
+    document.documentElement.className = 'portrait';
+    var page = document.createElement('style');
+    page.textContent = '@page { size: 210mm 297mm; margin: 0; }';
+    document.head.appendChild(page);
+  }
+</script>
+</head>
+<body>
+
+<!-- ================= 1 · COVER ================= -->
+<section class="page cover" data-page="1">
+  <div class="art"></div>
+  <div class="veil"></div>
+  <div class="meta">Version 1.0<br>Windows 10 / 11 · 64-bit</div>
+  <div class="inner">
+    <p class="kicker">User Manual</p>
+    <img class="covermark" src="../Aviqualizer/Assets/av-wordmark.png" alt="Aviqualizer">
+    <div class="rule"></div>
+    <p class="strap">A ten-band system equaliser for Windows. It sits between Windows and your speakers,
+      shapes everything that plays with FxSound's DSP chain, and draws it all in seven colour themes.</p>
+    <p class="strap" style="margin-top:16px"><span class="badge">Equaliser · Presets · Processing · Settings</span></p>
+  </div>
+</section>
+
+<!-- ================= 2 · OVERVIEW + CONTENTS ================= -->
+<section class="page" data-page="2">
+  <p class="kicker">Getting oriented</p>
+  <h1>What Aviqualizer does</h1>
+  <div class="cols2">
+    <div>
+      <p>Windows itself cannot equalise the output of every application: there is no user-mode hook
+        between the mixer and the sound card. A virtual audio cable provides one. Aviqualizer becomes
+        the Windows default output, captures what applications play into the cable, runs the audio
+        through its equaliser and effects, and renders the result to the speakers or headphones you
+        actually listen on.</p>
+      <p>Because the processing happens on the system output rather than inside one player, everything
+        is affected at once — browser, Spotify, games, video calls.</p>
+      <h2>The processing chain</h2>
+      <ul>
+        <li><b>10-band graphic EQ</b> at FxSound's band centres (62.5 Hz … 16 kHz), ±12 dB.</li>
+        <li><b>Clarity</b> — a high-pass around 1.7 kHz lifted into a soft sine curve.</li>
+        <li><b>Ambience</b> — a short plate reverb mixed back into the dry signal.</li>
+        <li><b>Surround Sound</b> — mid/side widening past the speakers.</li>
+        <li><b>Dynamic Boost</b> — level-dependent lift into a 0.75 ms look-ahead limiter.</li>
+        <li><b>Bass Boost</b> — a 90 Hz bell for the low end.</li>
+        <li><b>Volume leveling</b>, <b>Master gain</b>, <b>Filter Q</b> and <b>Balance</b>.</li>
+      </ul>
+      <p class="sub">A live spectrum visualiser (96 log-spaced bands) shows what is going through the chain.</p>
+    </div>
+    <div>
+      <div class="card toc">
+        <div><span>What Aviqualizer does</span><span>2</span></div>
+        <div><span>Installation</span><span>3</span></div>
+        <div><span>The setup window</span><span>4</span></div>
+        <div><span>The window at a glance</span><span>5</span></div>
+        <div><span>Equalizer tab</span><span>6</span></div>
+        <div><span>Presets tab</span><span>7</span></div>
+        <div><span>Processing tab</span><span>8</span></div>
+        <div><span>Settings &amp; audio routing</span><span>9</span></div>
+        <div><span>Colour themes</span><span>10</span></div>
+        <div><span>The Retro theme</span><span>11</span></div>
+        <div><span>Tray, compact bar and power</span><span>12</span></div>
+        <div><span>Troubleshooting</span><span>13</span></div>
+        <div><span>Files, uninstall and licence</span><span>14</span></div>
+      </div>
+      <h2>Requirements</h2>
+      <p>Windows 10 (1809 or newer) or Windows 11, 64-bit, with the .NET Desktop Runtime the app is
+        built against. VB-CABLE is bundled with the setup and is what makes the equaliser apply to
+        the whole system.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3 · INSTALL ================= -->
+<section class="page" data-page="3">
+  <p class="kicker">Chapter 1</p>
+  <h1>Installation</h1>
+  <div class="cols2">
+    <div>
+      <h2>Install and first start</h2>
+      <ul>
+        <li>Run <code>AviqualizerSetup.exe</code> and choose the folder (default
+          <code>C:\Program Files\Aviqualizer</code>).</li>
+        <li>The setup unpacks the app, adds a Start menu shortcut, and optionally a desktop shortcut
+          and a run-at-login entry.</li>
+        <li>VB-CABLE is installed silently, and the cable's playback side is renamed
+          <code>Aviqualizer (VB-Audio Virtual Cable)</code>; the unused 16-channel endpoint is hidden
+          from the Windows device list.</li>
+        <li>The previous Windows default device is restored when the setup finishes.</li>
+      </ul>
+      <h2>The audio device</h2>
+      <p>The installation of the Audio Device will install and uninstall on the background.</p>
+      <h2>The setup's own colour row</h2>
+      <p>The <b>Installer theme</b> swatches recolour the setup window only — mark, wordmark, ticks and
+        buttons. Nothing is written to the app, so installing never changes your theme.</p>
+      <h2>After installing</h2>
+      <p>Start the app, then press <b>Route through cable</b> once; Windows then sends playback through
+        the equaliser automatically.</p>
+    </div>
+    <div>
+      <img class="shot" src="img/settings-orange.png" alt="Settings tab">
+      <p class="caption">Settings tab — audio routing, theme swatches and start-up behaviour</p>
+      <div class="card" style="margin-top:14px">
+        <p style="margin:0"><b>Run at login</b> starts the app hidden: no window, just the
+          notification-area icon. Left-click the icon to open the window.</p>
+      </div>
+    </div>
+  </div>
+  <div class="tips" style="margin-top:14px">
+    <div class="card"><b>Don't skip the cable</b>Without a cable the app can only layer a processed
+      copy over the untouched output, so every change sounds weak.</div>
+    <div class="card"><b>Autostart</b>The run-at-login entry starts the app hidden; the checkbox on the
+      Settings tab toggles the same thing.</div>
+    <div class="card"><b>Updating</b>Run a newer setup over the installed one. Settings and presets in
+      the app folder are kept.</div>
+  </div>
+</section>
+
+<!-- ================= 4 · SETUP WINDOW ================= -->
+<section class="page" data-page="4">
+  <p class="kicker">Chapter 1 · continued</p>
+  <h1 style="margin-bottom:14px">The setup window</h1>
+  <div class="cols2" style="grid-template-columns: 1fr 1fr; gap:0 26px">
+    <div>
+      <img class="shot" style="width:392px;margin:0 auto" src="img/installer-orange.png" alt="Aviqualizer setup">
+      <p class="caption" style="text-align:center">Setup in the reference Orange palette</p>
+    </div>
+    <div>
+      <img class="shot" style="width:392px;margin:0 auto" src="img/installer-retro.png" alt="Aviqualizer setup in Retro">
+      <p class="caption" style="text-align:center">The same window after picking the Retro swatch</p>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:16px; font-size:11.8px; line-height:1.5">
+    <div>
+      <p><span class="num">1</span><b>Mark and wordmark</b> — the setup header draws the same bars
+        mark as the app header, the taskbar and the tray, in the picked palette.</p>
+      <p><span class="num">2</span><b>Install folder</b> — defaults to
+        <code>C:\Program Files\Aviqualizer</code>; <b>Browse…</b> appends the product folder to the
+        path you choose.</p>
+    </div>
+    <div>
+      <p><span class="num">3</span><b>Shortcuts and the cable</b> — desktop shortcut, run at login
+        and the bundled VB-CABLE device; clear any of them and the setup skips that step.</p>
+      <p><span class="num">4</span><b>Installer theme</b> — seven swatches that recolour the setup
+        only.</p>
+    </div>
+    <div>
+      <p><span class="num">5</span><b>Install</b> — runs the installation and shows the
+        administrator prompt. The button reports <i>Installing…</i>, then <i>Installed</i> or
+        <i>Try again</i>.</p>
+      <p><span class="num">6</span><b>Log</b> — every step, from unpacking to the Apps &amp; features
+        entry, appended as it happens. Copy it if something fails.</p>
+    </div>
+  </div>
+  <div class="tips" style="margin-top:16px">
+    <div class="card"><b>Seven palettes, one window</b>The swatch row is the app's Settings row —
+      orange, pink, blue, green, red, purple and the tri-colour Retro.</div>
+    <div class="card"><b>Setup only</b>Your app keeps whatever theme it already had. The installer
+      palette is a preference for the window you are looking at.</div>
+    <div class="card"><b>Uninstall lives here too</b><code>Uninstall.exe</code> in the install folder is
+      this same window, opened on its uninstall page.</div>
+  </div>
+</section>
+
+<!-- ================= 4 · THE WINDOW ================= -->
+<section class="page" data-page="5">
+  <p class="kicker">Chapter 2</p>
+  <h1 style="margin-bottom:10px">The window at a glance</h1>
+  <img class="shot" style="width:700px;margin:0 auto" src="img/eq-orange.png" alt="Equalizer tab">
+  <div class="cols3" style="margin-top:14px; font-size:11.8px; line-height:1.5">
+    <div>
+      <p><span class="num">1</span><b>App mark</b> — drawn from the same source as the taskbar and
+        tray icon, so it always matches the active theme.</p>
+      <p><span class="num">2</span><b>Tabs</b> — Equalizer, Presets, Processing, Settings. Hovering a
+        tab lights its edge.</p>
+      <p><span class="num">3</span><b>Power switch</b> — off bypasses the DSP without closing the app.</p>
+    </div>
+    <div>
+      <p><span class="num">4</span><b>Compact bar</b> — collapses the window into a narrow player strip.</p>
+      <p><span class="num">5</span><b>Minimise / Close</b> — closing hides the app to the notification
+        area; the equaliser keeps running.</p>
+      <p><span class="num">6</span><b>Preset and output device</b> — the two dropdowns at the top of the
+        tab.</p>
+    </div>
+    <div>
+      <p><span class="num">7</span><b>Now playing</b> — the bottom bar shows whatever Windows is
+        currently playing, with elapsed and total time.</p>
+      <p class="sub" style="margin-top:8px; font-size:11.5px">The window is draggable by its header; the
+        layout is fixed at 1180 × 760, with panels slightly translucent so the carbon texture shows
+        through.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5 · EQUALIZER ================= -->
+<section class="page" data-page="6">
+  <p class="kicker">Chapter 3</p>
+  <h1>Equalizer tab</h1>
+  <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
+    <div>
+      <img class="shot" src="img/eq-orange.png" alt="Equalizer tab">
+      <p class="caption">Preset and device, live spectrum, effect sliders and the 10-band curve</p>
+    </div>
+    <div>
+      <h2>The band curve</h2>
+      <ul>
+        <li><b>Drag a node</b> up or down to change that band (±12 dB).</li>
+        <li><b>Scroll</b> over the graph to nudge the band under the pointer.</li>
+        <li><b>Double-click</b> a node to zero it.</li>
+        <li>Every band prints its gain and centre frequency; a ring follows the setting.</li>
+      </ul>
+      <h2>Effects column</h2>
+      <p>Clarity, Ambience, Surround Sound, Dynamic Boost and Bass Boost — each 0 to 10, all off at 0.
+        The circular arrow in the panel header resets the effects.</p>
+      <h2>Live spectrum</h2>
+      <p>96 log-spaced bars of what is playing right now. In the Retro theme the bars become a
+        green → amber → red ladder.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Start from a preset</b>Pick a built-in curve on the Presets tab, then trim
+      bands by hand — anything you change is kept under Custom.</div>
+    <div class="card"><b>Effects stack</b>Clarity, Ambience, Surround, Dynamic Boost and Bass Boost sit
+      on top of the curve. The arrow in the panel header resets all five.</div>
+    <div class="card"><b>Gentle by design</b>The bands are FxSound's octave centres, so ±3 dB is already
+      a clear change. Reset a single band by double-clicking its node.</div>
+  </div>
+</section>
+
+<!-- ================= 6 · PRESETS ================= -->
+<section class="page" data-page="7">
+  <p class="kicker">Chapter 4</p>
+  <h1>Presets</h1>
+  <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
+    <div>
+      <img class="shot" src="img/presets-orange.png" alt="Presets tab">
+      <p class="caption">Built-in curves plus your own saved settings</p>
+    </div>
+    <div>
+      <h2>Built-in presets</h2>
+      <table>
+        <tr><td><b>General</b></td><td>Balanced everyday curve</td></tr>
+        <tr><td><b>Music</b></td><td>Gentle smile curve, warm low end</td></tr>
+        <tr><td><b>Movies</b></td><td>Deep bass, wide image, clear dialogue</td></tr>
+        <tr><td><b>Gaming</b></td><td>Footsteps and cues pushed forward</td></tr>
+        <tr><td><b>Speech</b></td><td>Cuts rumble, lifts consonants</td></tr>
+        <tr><td><b>Bass Boost</b></td><td>Low shelf plus strong sub-bass</td></tr>
+        <tr><td><b>Flat</b></td><td>No colouring at all</td></tr>
+      </table>
+      <h2>Saving your own</h2>
+      <p><b>Save current as…</b> stores the curve together with the effect amounts and volume
+        leveling. <b>Load</b> restores one from a file; <b>Delete</b> only removes your own presets.
+        <b>Custom</b> in the list always tracks the current settings.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Custom is live</b>Custom always mirrors what is set right now, so the dropdown
+      tells you when you have moved away from a saved curve.</div>
+    <div class="card"><b>Saving</b>Save current as… asks for a name and adds the preset to the list and
+      the dropdown on the Equalizer tab.</div>
+    <div class="card"><b>Yours stay yours</b>Delete only removes presets you created; the built-in
+      curves cannot be overwritten.</div>
+  </div>
+</section>
+
+<!-- ================= 7 · PROCESSING ================= -->
+<section class="page" data-page="8">
+  <p class="kicker">Chapter 5</p>
+  <h1>Processing</h1>
+  <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
+    <div>
+      <img class="shot" src="img/processing-orange.png" alt="Processing tab">
+      <p class="caption">The loudness and gain stage, with a description of every control</p>
+    </div>
+    <div>
+      <h2>Volume leveling</h2>
+      <p>Steers loudness toward a target RMS: 4 sits around −6 dBFS, 1 around −18 dBFS, and 0 leaves
+        the level alone. Quiet passages are lifted as well as loud ones pulled down.</p>
+      <h2>Master gain</h2>
+      <p>The output stage, −20 to +20 dB, applied after the effects and the leveling. The volume
+        slider in the compact bar moves this same control.</p>
+      <h2>Filter Q</h2>
+      <p>How sharp every band is. At 1 the bands overlap into a smooth curve; at 3 they narrow to a
+        single strip of the spectrum. It changes width, not gain.</p>
+      <h2>Balance</h2>
+      <p>+n dB drops the left, −n dB drops the right, up to 20 dB at the far end. At 0 both channels
+        pass untouched.</p>
+      <p class="sub">The limiter always runs, so the output cannot clip.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Order of work</b>Set leveling first, then master gain. The limiter holds peaks
+      at −0.3 dBFS whatever the gains are.</div>
+    <div class="card"><b>Q changes width</b>Filter Q narrows or widens every band; the gain you set on
+      the Equalizer tab stays exactly the same.</div>
+    <div class="card"><b>Two balances</b>This balance is the DSP's own. Windows has a separate channel
+      balance in the device properties.</div>
+  </div>
+</section>
+
+<!-- ================= 8 · SETTINGS ================= -->
+<section class="page" data-page="9">
+  <p class="kicker">Chapter 6</p>
+  <h1>Settings &amp; audio routing</h1>
+  <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
+    <div>
+      <img class="shot" src="img/settings-orange.png" alt="Settings tab">
+      <p class="caption">Routing status, theme swatches, start-up and version</p>
+    </div>
+    <div>
+      <h2>Routing</h2>
+      <p>Windows sends playback to one default device. For the equaliser to affect everything, that
+        device has to be the cable: apps play into it, Aviqualizer captures it, and the processed
+        result goes to your real speakers.</p>
+      <ul>
+        <li><b>Route through cable</b> makes the cable the default and restores your speaker when you
+          stop or close the app.</li>
+        <li><b>Stop routing</b> hands Windows back to the speakers.</li>
+        <li><b>Get VB-CABLE (free)</b> opens the vendor page if the cable is missing.</li>
+        <li>Without a cable the app falls back to loopback: the original audio keeps playing and a
+          processed copy is layered on top, so changes sound weak or doubled.</li>
+      </ul>
+      <p class="sub">Games and voice chat that pick an output device themselves bypass the cable —
+        point them at the default device.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>One default device</b>Routing rewrites the Windows default; anything that
+      selects a device on its own ignores it.</div>
+    <div class="card"><b>Themes</b>The swatch row re-colours the whole app instantly — accent, gradient
+      pills, wordmark, spectrum, and the tray and taskbar icons.</div>
+    <div class="card"><b>Status lines</b>Source and Output under the buttons say exactly where the audio
+      is going; check them first when something sounds wrong.</div>
+  </div>
+</section>
+
+<!-- ================= 9 · THEMES ================= -->
+<section class="page" data-page="10">
+  <p class="kicker">Chapter 7</p>
+  <h1>Colour themes</h1>
+  <p class="sub" style="max-width:760px; margin-bottom:14px">Seven swatches on the Settings tab. The
+    orange palette is the reference; every other colour is that palette rotated around the colour
+    wheel, so the accent, hover outlines, gradient pills, wordmark, spectrum, faders and the
+    taskbar/tray/header mark all move together.</p>
+  <div class="thumbs">
+    <figure><img src="img/thumb-orange.png" alt=""><figcaption>Orange — reference</figcaption></figure>
+    <figure><img src="img/thumb-pink.png" alt=""><figcaption>Pink</figcaption></figure>
+    <figure><img src="img/thumb-blue.png" alt=""><figcaption>Blue</figcaption></figure>
+    <figure><img src="img/thumb-green.png" alt=""><figcaption>Green</figcaption></figure>
+    <figure><img src="img/thumb-red.png" alt=""><figcaption>Red</figcaption></figure>
+    <figure><img src="img/thumb-purple.png" alt=""><figcaption>Purple</figcaption></figure>
+  </div>
+  <p class="sub" style="margin-top:12px">The seventh swatch is the tri-colour <b>Retro</b> theme on the
+    next page. The choice is saved and restored on the next start; switching re-colours the app
+    immediately, including the tray icon. The carbon background pattern is fixed and looks the same
+    in every theme.</p>
+</section>
+
+<!-- ================= 10 · RETRO ================= -->
+<section class="page" data-page="11">
+  <p class="kicker">Chapter 7 · continued</p>
+  <h1>The Retro theme</h1>
+  <div class="cols2" style="grid-template-columns: 1.5fr 1fr">
+    <div>
+      <img class="shot" src="img/eq-retro.png" alt="Retro theme">
+      <p class="caption">Retro — the spectrum ladder's own three colours, top to bottom</p>
+    </div>
+    <div>
+      <p>Retro is not a hue rotation. It borrows the colours of a hardware spectrum ladder:</p>
+      <p><span class="retro-chip" style="background:#22D40F"></span><b>Green</b><br>
+         <span class="retro-chip" style="background:#FFD400"></span><b>Amber</b><br>
+         <span class="retro-chip" style="background:#FF2A14"></span><b>Red</b></p>
+      <ul style="margin-top:10px">
+        <li>Spectrum bars run green at the foot, amber through the middle, red at the peak.</li>
+        <li>EQ faders and their tick marks are green; the knob grips stay red.</li>
+        <li>The tone sliders take the amber, and their grips the red.</li>
+        <li>Pretty much every gradient — the open tab pill, the wordmark, the buttons — climbs
+          green → amber → red and ends in the ladder red.</li>
+        <li>The power switch glows green, and the app mark in the header, the taskbar and the tray
+          uses the ladder itself.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:22px">
+    <div class="card">
+      <p style="margin:0"><b style="color:#22D40F">Green</b> marks what is set — the fader fill, the
+        ticks, the power ring and the foot of every bar.</p>
+    </div>
+    <div class="card">
+      <p style="margin:0"><b style="color:#FFD400">Amber</b> is the working middle — the tone slider
+        fills, the centre of the spectrum ladder, the midpoint of the gradients.</p>
+    </div>
+    <div class="card">
+      <p style="margin:0"><b style="color:#FF2A14">Red</b> is the top of the scale — every gradient
+        ends there, and so do the knob grips and the hover outlines.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 11 · TRAY + COMPACT ================= -->
+<section class="page" data-page="12">
+  <p class="kicker">Chapter 8</p>
+  <h1>Tray, compact bar and the power switch</h1>
+  <div class="cols2" style="grid-template-columns: 1fr 1fr">
+    <div>
+      <h2>Notification area</h2>
+      <ul>
+        <li>Closing the window hides the app; the DSP keeps running.</li>
+        <li><b>Left-click</b> the icon (or double-click) reopens the window.</li>
+        <li><b>Right-click</b> offers <i>Open Aviqualizer</i> and <i>Quit Aviqualizer</i>.</li>
+        <li>The icon is drawn in the active theme, including the Retro ladder, and redraws the moment
+          you change theme.</li>
+        <li>Started with tray, the app boots straight to the notification area.</li>
+      </ul>
+      <h2>Compact bar</h2>
+      <p>The collapse button in the header turns the window into a narrow player strip: app mark,
+        stereo meter, now playing, a volume slider, transport buttons and the expand button. The
+        volume slider drives Master gain.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h2 style="margin-top:0">The power switch</h2>
+        <p>The round button at the right of the header is the equaliser's own bypass. Off, the audio
+          passes through untouched — routing stays in place, so nothing jumps back to the speakers.</p>
+        <h2>What is remembered</h2>
+        <ul style="margin-bottom:0">
+          <li>Active theme and power state are remembered.</li>
+          <li>Your presets and the Custom curve are kept.</li>
+          <li>Window position and size are reset per session; the window always opens centred at
+            1180 × 760.</li>
+        </ul>
+      </div>
+      <img class="shot" style="margin-top:14px" src="img/settings-retro.png" alt="Settings tab in Retro">
+      <p class="caption">Settings in Retro — the tri-colour swatch sits at the end of the row</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 12 · TROUBLESHOOTING ================= -->
+<section class="page" data-page="13">
+  <p class="kicker">Chapter 9</p>
+  <h1>Troubleshooting</h1>
+  <table>
+    <tr><th style="width:34%">Symptom</th><th>What to do</th></tr>
+    <tr><td><b>Changes sound weak, or doubled</b></td>
+        <td>The app is in loopback mode. Install VB-CABLE and press <b>Route through cable</b> on the
+            Settings tab so the original signal stops reaching the speakers.</td></tr>
+    <tr><td><b>Nothing changes at all</b></td>
+        <td>Check the power switch in the header, then the routing status lines — the source must be
+            the cable and the output your real device.</td></tr>
+    <tr><td><b>One app ignores the equaliser</b></td>
+        <td>It selects its own output device. Point it at the Windows default device.</td></tr>
+    <tr><td><b>Dialogue is out of sync with video</b></td>
+        <td>Expected: the chain adds roughly 150–200 ms. Fine for music, noticeable for lip-sync.</td></tr>
+    <tr><td><b>No sound after routing</b></td>
+        <td>Press <b>Stop routing</b> to hand the default back to the speakers, then route again once
+            the output device is correct.</td></tr>
+    <tr><td><b>FxSound is also installed</b></td>
+        <td>Its driver keeps reclaiming the Windows default and the two enhancers process the same
+            stream. Close FxSound, or leave its power off.</td></tr>
+    <tr><td><b>The theme or power state resets</b></td>
+        <td>Themes are fixed and cannot be changed.</td></tr>
+    <tr><td><b>No tray icon</b></td>
+        <td>Windows hides new icons: open the notification-area overflow (<code>^</code>) and drag
+            Aviqualizer onto the taskbar.</td></tr>
+    <tr><td><b>Output clips or distorts</b></td>
+        <td>Lower Master gain or Volume leveling. The limiter holds peaks at −0.3 dBFS, but the gain
+            stage before it can still drive up the level.</td></tr>
+  </table>
+  <div class="card" style="margin-top:18px">
+    <p style="margin:0"><b>Still stuck?</b> Close and reopen Aviqualizer — the app re-detects devices at
+      start. If routing misbehaves, press <b>Stop routing</b>, confirm the speakers are the Windows
+      default again, then route through the cable once more.</p>
+  </div>
+</section>
+
+<!-- ================= 13 · FILES / UNINSTALL ================= -->
+<section class="page" data-page="14">
+  <p class="kicker">Chapter 10</p>
+  <h1>Files, uninstall and licence</h1>
+  <div class="cols2">
+    <div>
+      <h2>What is installed</h2>
+      <ul>
+        <li><code>C:\Program Files\Aviqualizer</code> — the app, its assets and
+          <code>Uninstall.exe</code>.</li>
+        <li>Start menu shortcut; optional desktop shortcut and run-at-login entry.</li>
+        <li>An entry in <b>Apps &amp; features</b>.</li>
+        <li>Seven themes, power button and savable presets.</li>
+      </ul>
+      <h2>Uninstalling</h2>
+      <p>Use <b>Apps &amp; features → Aviqualizer → Uninstall</b>, or
+        <code>Uninstall.exe /uninstall /silent</code>. The setup also removes VB-CABLE, because the
+        cable is installed for this app. Windows finishes clearing the driver on the next restart —
+        unreinstall after that, or the old driver is still marked for deletion. Your presets and
+        settings are kept.</p>
+    </div>
+    <div>
+      <h2>Licence and credits</h2>
+      <p>The DSP is a port of FxSound's open-source engine (<b>AGPL-3.0</b>). That licence applies to
+        this code as well: if you distribute the app, honour AGPL-3.0.</p>
+      <p>VB-CABLE is free donationware by VB-Audio Software, shipped unchanged and credited; its
+        licence allows bundling and silent deployment as long as it is credited and not resold.</p>
+      <div class="card" style="margin-top:14px">
+        <p style="margin:0"><b>Aviqualizer 1.0</b> — ten-band octave equaliser for Windows.<br>
+          <span class="sub">Settings, presets and this manual describe build 1.0.</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="tips tips2">
+    <div class="card"><b>Silent uninstall</b><code>Uninstall.exe /uninstall /silent</code> for scripts and
+      unattended machines.</div>
+    <div class="card"><b>Attribution</b>The DSP is FxSound's engine (AGPL-3.0); VB-CABLE is credited
+      donationware by VB-Audio.</div>
+  </div>
+</section>
+
+</body>
+</html>

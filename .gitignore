@@ -1,0 +1,9 @@
+.dotnet/
+dotnet-install.ps1
+**/bin/
+**/obj/
+.vs/
+*.user
+dist/
+.verify-publish/
+gh-auth.log
