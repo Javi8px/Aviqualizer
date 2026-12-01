@@ -22,4 +22,4 @@ Windows 10/11 x64.
 
 ## Credits and licence
 
-The DSP is a port of FxSound's open-source engine ([fxsound2/fxsound-app](https://github.com/fxsound2/fxsound-app), AGPL-3.0). Corresponding source is available from the maintainer on request. VB-CABLE is free donationware by VB-Audio Software ([vb-audio.com/Cable](https://vb-audio.com/Cable/)), shipped unchanged with credit.
+VB-CABLE is free donationware by VB-Audio Software ([vb-audio.com/Cable](https://vb-audio.com/Cable/)), shipped unchanged with credit.
