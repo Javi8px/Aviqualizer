@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Aviqualizer</AssemblyName>
     <RootNamespace>Aviqualizer</RootNamespace>
+    <Version>1.1.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <ApplicationIcon>Assets\aviqualizer.ico</ApplicationIcon>

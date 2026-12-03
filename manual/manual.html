@@ -70,7 +70,7 @@
   .cover .art { position: absolute; inset: 0; background: url("img/cover.jpg") center/cover no-repeat; }
   .cover .veil {
     position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0.46) 0%, rgba(0,0,0,0.30) 34%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.94) 88%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.28) 30%, rgba(0,0,0,0.62) 56%, rgba(0,0,0,0.95) 86%);
   }
   .cover .inner { position: absolute; left: 60px; right: 60px; bottom: 58px; }
   .cover .inner .lead { font-size: 62px; letter-spacing: -1.4px; }
@@ -85,49 +85,7 @@
   .cover .covermark { display: block; width: 660px; margin: 2px 0 10px; }
   .tips2 { grid-template-columns: 1fr 1fr; }
 
-  /* ================= PORTRAIT VARIANT =================
-     Open manual.html#portrait to swap @page for A4 portrait and reflow the
-     fixed pages: the two-column spreads stack, images shrink to the narrower
-     measure, and the tall pages use slightly tighter card text. */
-  html.portrait .page { width: 794px; height: 1123px; padding: 32px 46px 44px; }
-  html.portrait h1 { font-size: 30px; }
-  html.portrait .page::before { left: 46px; bottom: 15px; }
-  html.portrait .page::after { right: 46px; bottom: 15px; }
-  html.portrait .cols2 { grid-template-columns: 1fr !important; gap: 14px !important; }
-  html.portrait .cols3 { grid-template-columns: 1fr 1fr !important; gap: 0 22px !important; }
-  html.portrait .tips { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; margin-top: 16px !important; }
-  html.portrait .tips .card { padding: 11px 12px; font-size: 10.8px; }
-  html.portrait .tips.tips2 { grid-template-columns: 1fr 1fr !important; }
-  html.portrait .thumbs { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
-  html.portrait .cover .inner { left: 46px; right: 46px; bottom: 52px; }
-  html.portrait .cover .covermark { width: 600px; }
-  html.portrait .cover .art { background-position: 34% center; }
-  html.portrait .cover .meta { right: 46px; top: 32px; }
-  html.portrait .page[data-page="3"] img.shot { width: 580px !important; }
-  /* the two setup shots stay side by side: they are the page's subject */
-  html.portrait .page[data-page="4"] .cols2 { grid-template-columns: 1fr 1fr !important; gap: 0 16px !important; }
-  html.portrait .page[data-page="4"] img.shot { width: 340px !important; }
-  html.portrait .page[data-page="5"] img.shot { width: 690px !important; }
-  html.portrait .page[data-page="6"] img.shot { width: 620px !important; }
-  html.portrait .page[data-page="7"] img.shot { width: 600px !important; }
-  html.portrait .page[data-page="8"] img.shot { width: 590px !important; }
-  html.portrait .page[data-page="9"] img.shot { width: 660px !important; }
-  html.portrait .page[data-page="11"] img.shot { width: 690px !important; }
-  html.portrait .page[data-page="11"] .cols3 { grid-template-columns: repeat(3, 1fr) !important; gap: 0 12px !important; }
-  html.portrait .page[data-page="12"] img.shot { width: 520px !important; }
-  html.portrait .page[data-page="13"] table { font-size: 12.8px; }
-  html.portrait .page[data-page="13"] td { padding: 10px 12px 10px 0; }
-  html.portrait .page[data-page="13"] th { padding-bottom: 9px; }
 </style>
-<script>
-  /* #portrait: same source, A4 portrait page box. */
-  if (location.hash.slice(1) === 'portrait') {
-    document.documentElement.className = 'portrait';
-    var page = document.createElement('style');
-    page.textContent = '@page { size: 210mm 297mm; margin: 0; }';
-    document.head.appendChild(page);
-  }
-</script>
 </head>
 <body>
 
@@ -135,13 +93,14 @@
 <section class="page cover" data-page="1">
   <div class="art"></div>
   <div class="veil"></div>
-  <div class="meta">Version 1.0<br>Windows 10 / 11 · 64-bit</div>
+  <div class="meta">Version 1.1<br>Windows 10 / 11 · 64-bit</div>
   <div class="inner">
     <p class="kicker">User Manual</p>
     <img class="covermark" src="../Aviqualizer/Assets/av-wordmark.png" alt="Aviqualizer">
     <div class="rule"></div>
     <p class="strap">A ten-band system equaliser for Windows. It sits between Windows and your speakers,
-      shapes everything that plays with FxSound's DSP chain, and draws it all in seven colour themes.</p>
+      shapes everything that plays with FxSound's DSP chain, draws it all in seven colour themes, and
+      can sing along — the lyrics of the current track fold out of the now playing bar.</p>
     <p class="strap" style="margin-top:16px"><span class="badge">Equaliser · Presets · Processing · Settings</span></p>
   </div>
 </section>
@@ -169,7 +128,9 @@
         <li><b>Bass Boost</b> — a 90 Hz bell for the low end.</li>
         <li><b>Volume leveling</b>, <b>Master gain</b>, <b>Filter Q</b> and <b>Balance</b>.</li>
       </ul>
-      <p class="sub">A live spectrum visualiser (96 log-spaced bands) shows what is going through the chain.</p>
+      <p class="sub">A live spectrum visualiser — the ten equaliser bands, mirrored about the centre —
+        shows what is going through the chain, can be spread over the page or thrown full screen, and a
+        lyric panel can fold out of the bottom bar for whatever Windows is playing.</p>
     </div>
     <div>
       <div class="card toc">
@@ -178,14 +139,19 @@
         <div><span>The setup window</span><span>4</span></div>
         <div><span>The window at a glance</span><span>5</span></div>
         <div><span>Equalizer tab</span><span>6</span></div>
-        <div><span>Presets tab</span><span>7</span></div>
-        <div><span>Processing tab</span><span>8</span></div>
-        <div><span>Settings &amp; audio routing</span><span>9</span></div>
-        <div><span>Colour themes</span><span>10</span></div>
-        <div><span>The Retro theme</span><span>11</span></div>
-        <div><span>Tray, compact bar and power</span><span>12</span></div>
-        <div><span>Troubleshooting</span><span>13</span></div>
-        <div><span>Files, uninstall and licence</span><span>14</span></div>
+        <div><span>The effects explanation</span><span>7</span></div>
+        <div><span>The live spectrum</span><span>8</span></div>
+        <div><span>The full-screen visualiser</span><span>9</span></div>
+        <div><span>Lyrics panel</span><span>10</span></div>
+        <div><span>Presets tab</span><span>11</span></div>
+        <div><span>Processing tab</span><span>12</span></div>
+        <div><span>Settings &amp; audio routing</span><span>13</span></div>
+        <div><span>Colour themes</span><span>14</span></div>
+        <div><span>The Retro theme</span><span>15</span></div>
+        <div><span>Tray and the power switch</span><span>16</span></div>
+        <div><span>The compact mini-player</span><span>17</span></div>
+        <div><span>Troubleshooting</span><span>18</span></div>
+        <div><span>Files, uninstall and licence</span><span>19</span></div>
       </div>
       <h2>Requirements</h2>
       <p>Windows 10 (1809 or newer) or Windows 11, 64-bit, with the .NET Desktop Runtime the app is
@@ -286,7 +252,7 @@
   </div>
 </section>
 
-<!-- ================= 4 · THE WINDOW ================= -->
+<!-- ================= 5 · THE WINDOW ================= -->
 <section class="page" data-page="5">
   <p class="kicker">Chapter 2</p>
   <h1 style="margin-bottom:10px">The window at a glance</h1>
@@ -296,7 +262,7 @@
       <p><span class="num">1</span><b>App mark</b> — drawn from the same source as the taskbar and
         tray icon, so it always matches the active theme.</p>
       <p><span class="num">2</span><b>Tabs</b> — Equalizer, Presets, Processing, Settings. Hovering a
-        tab lights its edge.</p>
+        tab lights its edge; in Retro each tab has its own colour.</p>
       <p><span class="num">3</span><b>Power switch</b> — off bypasses the DSP without closing the app.</p>
     </div>
     <div>
@@ -309,6 +275,8 @@
     <div>
       <p><span class="num">7</span><b>Now playing</b> — the bottom bar shows whatever Windows is
         currently playing, with elapsed and total time.</p>
+      <p><span class="num">8</span><b>Lyrics</b> — the note symbol at the right of that bar folds the
+        lyric panel out of it; the panel has a page of its own (page 9).</p>
       <p class="sub" style="margin-top:8px; font-size:11.5px">The window is draggable by its header; the
         layout is fixed at 1180 × 760, with panels slightly translucent so the carbon texture shows
         through.</p>
@@ -316,14 +284,14 @@
   </div>
 </section>
 
-<!-- ================= 5 · EQUALIZER ================= -->
+<!-- ================= 6 · EQUALIZER ================= -->
 <section class="page" data-page="6">
   <p class="kicker">Chapter 3</p>
   <h1>Equalizer tab</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
     <div>
       <img class="shot" src="img/eq-orange.png" alt="Equalizer tab">
-      <p class="caption">Preset and device, live spectrum, effect sliders and the 10-band curve</p>
+      <p class="caption">Preset and device, live spectrum, the effects card and the 10-band curve</p>
     </div>
     <div>
       <h2>The band curve</h2>
@@ -336,9 +304,16 @@
       <h2>Effects column</h2>
       <p>Clarity, Ambience, Surround Sound, Dynamic Boost and Bass Boost — each 0 to 10, all off at 0.
         The circular arrow in the panel header resets the effects.</p>
+      <p>The <b>ⓘ</b> beside the Effects heading slides out an explanation of all five sliders without
+        hiding them; it has its own page (page 7).</p>
       <h2>Live spectrum</h2>
-      <p>96 log-spaced bars of what is playing right now. In the Retro theme the bars become a
-        green → amber → red ladder.</p>
+      <p>One pillar per equaliser band, in the band's own order mirrored about the centre: <b>16 kHz</b>
+        at both edges, then 8.64, 4.67, 2.52 and 1.36 kHz, 735, 397, 214 and 116 Hz, with <b>63 Hz</b>
+        meeting in the middle and the same scale running back out to 16 kHz. Each pillar takes the peak
+        of the analyser's bars inside its band, so the spectrum speaks the faders' frequencies. In Retro
+        the bars become a green → amber → red ladder.</p>
+      <p>Double-click the visualiser to spread it over the page (page 8), or right-click it for the
+        full-screen view (page 9).</p>
     </div>
   </div>
   <div class="tips">
@@ -351,8 +326,161 @@
   </div>
 </section>
 
-<!-- ================= 6 · PRESETS ================= -->
+<!-- ================= 7 · EFFECTS EXPLANATION ================= -->
 <section class="page" data-page="7">
+  <p class="kicker">Chapter 3 · continued</p>
+  <h1>The effects explanation</h1>
+  <img class="shot" style="width:940px" src="img/eq-help.png" alt="The effects explanation open beside the sliders">
+  <p class="caption">The ⓘ opened — card and explanation read as one panel, the sliders still live on
+    the left, and every note level with its own slider</p>
+  <div class="cols3" style="margin-top:14px; font-size:11.9px; line-height:1.5">
+    <div>
+      <h2>Opens out of the card</h2>
+      <p>The explanation slides out from behind the card and takes the band curve's place. The card
+        squares off its right side, so the pair reads as one panel with one outline — and the ⓘ again
+        slides it back and gives the curve back.</p>
+    </div>
+    <div>
+      <h2>Nothing moves but the sheet</h2>
+      <p>The five sliders stay visible and usable while it is open, and their values do not shift by
+        even a pixel. Each note is measured onto its slider's row every time the panel opens, so the
+        pairing holds at any window height.</p>
+    </div>
+    <div>
+      <h2>Fades, never slices</h2>
+      <p>The words ride in with the sheet, so they fade in only after it has landed and fade out
+        before it leaves — no letter is ever caught half-cut by the moving edge. In Retro the ⓘ and
+        its outline are red.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 8 · LIVE SPECTRUM ================= -->
+<section class="page" data-page="8">
+  <p class="kicker">Chapter 3 · continued</p>
+  <h1>The live spectrum</h1>
+  <div class="cols2" style="grid-template-columns: 1.45fr 1fr; gap:0 30px">
+    <div>
+      <img class="shot" src="img/spectrum-expanded.png" alt="The spectrum expanded over the page">
+      <p class="caption">Double-clicked while music plays — the ladder takes the room the effect
+        sliders and the ten faders had, with the ten bands mirrored on the scale underneath</p>
+    </div>
+    <div>
+      <h2>The bands, mirrored</h2>
+      <p>Twenty pillars — the ten bands twice. The left half counts down from <b>16 kHz</b> through
+        8.64, 4.67, 2.52 and 1.36 kHz to <b>735, 397, 214</b> and 116 Hz, and the right half runs
+        straight back out to 16 kHz, so <b>63 Hz</b> meets in the middle. The scale printed under the
+        bars reads in that same order.</p>
+      <h2>Double-click to spread it</h2>
+      <p>Double-click anywhere on the visualiser's card. It grows over the lower half of the page and
+        the effects and faders fade away; the same double-click brings them back, values intact. The LED
+        blocks keep their size instead of stretching — the card simply holds more rows of the same
+        ladder, about eight when it is compact and around forty when it fills the page.</p>
+      <h2>Caps that lag behind</h2>
+      <p>The bar itself follows the music. A single cap block above it holds for a moment and then
+        steps down one block at a time, so peaks stay legible after the sound has passed.</p>
+      <h2>The whole screen</h2>
+      <p>Right-click the card instead and the same bars take the entire display, reflected and faded
+        (page 9).</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Where to double-click</b>Anywhere on the card, including the empty rows
+      above the bars.</div>
+    <div class="card"><b>The ladder follows the theme</b>Orange climbs orange to cream; Retro runs
+      green, then amber, then red at the peak. Right-click gives the same ladder the whole screen.</div>
+    <div class="card"><b>A view, not a setting</b>The DSP keeps running and every fader keeps its
+      value while the spectrum is spread out.</div>
+  </div>
+</section>
+
+<!-- ================= 9 · FULL SCREEN ================= -->
+<section class="page" data-page="9">
+  <p class="kicker">Chapter 3 · continued</p>
+  <h1 style="margin-bottom:12px">The full-screen visualiser</h1>
+  <div class="cols2" style="grid-template-columns: 1fr 1fr; gap:0 26px">
+    <div>
+      <img class="shot" src="img/fullscreen-retro.png" alt="The full-screen visualiser in Retro">
+      <p class="caption">Retro — the clip's ladder, mirrored, with its reflection falling away</p>
+    </div>
+    <div>
+      <img class="shot" src="img/fullscreen-orange.png" alt="The full-screen visualiser in Orange">
+      <p class="caption">Orange — the same bars ramped in the palette's own colour</p>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:16px; font-size:11.9px; line-height:1.5">
+    <div>
+      <h2>Right-click for it</h2>
+      <p>Right-click the spectrum card and the visualiser takes the whole screen: a borderless black
+        page with nothing on it but the bars. <b>Esc</b>, a right-click or a double-click puts it
+        away again.</p>
+      <p>The audio never stops — it is a view of the chain, not a mode of it.</p>
+    </div>
+    <div>
+      <h2>Two channels, mirrored</h2>
+      <p>The left half is the left channel and the right half the right channel, each in the mirrored
+        band order of page 8: 16 kHz at the outer edges, 63 Hz where the two halves meet, so the bass
+        joins in the middle of the screen.</p>
+      <p>Under the bars' foot a black band separates them from the reflection.</p>
+    </div>
+    <div>
+      <h2>Trails and colours</h2>
+      <p>A peak falls one block at a time and leaves a dimmed copy of the ramp behind it — red at the
+        cap down to green where the bar now stands. The reflection fades out as it falls, so the lit
+        top half stays the one that reads.</p>
+      <p>Retro uses the clip's ladder; every other theme ramps its own colour, dark at the foot
+        through the accent to a pale tip.</p>
+    </div>
+  </div>
+  <div class="tips" style="margin-top:16px">
+    <div class="card"><b>Nothing else on screen</b>No frequency labels, no meters, no window frame —
+      the bars hang in the black and the DSP runs exactly as it did before.</div>
+    <div class="card"><b>Every theme</b>The wall takes the active palette, so a blue app opens a blue
+      ladder and Retro opens the clip's green, amber and red.</div>
+    <div class="card"><b>Leaving it</b>Esc, a right-click or a double-click anywhere. The window comes
+      back exactly as it was left.</div>
+  </div>
+</section>
+
+<!-- ================= 10 · LYRICS ================= -->
+<section class="page" data-page="10">
+  <p class="kicker">Chapter 3 · continued</p>
+  <h1>Lyrics panel</h1>
+  <div class="cols2" style="grid-template-columns: 1.45fr 1fr; gap:0 30px">
+    <div>
+      <img class="shot" src="img/lyrics-orange.png" alt="The lyrics panel open over the Equalizer page">
+      <p class="caption">Open while a track plays — the sung line is the bright one in the middle</p>
+    </div>
+    <div>
+      <h2>Opening and closing</h2>
+      <ul>
+        <li>The note symbol at the right of the now playing bar folds the panel out of the bar.</li>
+        <li><b>Double-click the bar</b> does the same, and <b>Esc</b> closes it again.</li>
+        <li>It closes itself when you move to <b>Presets</b>, <b>Processing</b> or <b>Settings</b>, so
+          it never hangs over another page.</li>
+      </ul>
+      <h2>How it scrolls</h2>
+      <p>The panel grows up out of the bar and keeps the sung line pinned to the middle of its height,
+        so the words scroll down past a fixed reading line instead of jumping when a new line starts.
+        Sung lines are dimmed, the current one is larger and in the accent colour.</p>
+      <h2>It knows about the spectrum</h2>
+      <p>Double-click the spectrum while the lyrics are open and the panel folds away first; collapse
+        the spectrum and it comes back if it was open. Open the lyrics while the spectrum is spread and
+        the spectrum shrinks to make room — the panel never covers it and never goes full screen.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Lyrics come from the player</b>The panel reads the timed lyrics the current
+      track provides; when a track has none, the panel simply stays empty.</div>
+    <div class="card"><b>One card with the bar</b>The panel has square bottom corners and the bar squares
+      its top while open, so they read as a single card growing upwards.</div>
+    <div class="card"><b>Doesn't touch the audio</b>Opening the panel changes nothing about the DSP or
+      the routing — it is a view of the track, not a stage in the chain.</div>
+  </div>
+</section>
+
+<!-- ================= 11 · PRESETS ================= -->
+<section class="page" data-page="11">
   <p class="kicker">Chapter 4</p>
   <h1>Presets</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
@@ -387,14 +515,14 @@
   </div>
 </section>
 
-<!-- ================= 7 · PROCESSING ================= -->
-<section class="page" data-page="8">
+<!-- ================= 12 · PROCESSING ================= -->
+<section class="page" data-page="12">
   <p class="kicker">Chapter 5</p>
   <h1>Processing</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
     <div>
       <img class="shot" src="img/processing-orange.png" alt="Processing tab">
-      <p class="caption">The loudness and gain stage, with a description of every control</p>
+      <p class="caption">Sliders and their notes share one panel, each note level with its slider</p>
     </div>
     <div>
       <h2>Volume leveling</h2>
@@ -413,17 +541,17 @@
     </div>
   </div>
   <div class="tips">
+    <div class="card"><b>One panel</b>The sliders and the notes sit in the same card — the note on the
+      right is always on the row of the slider it describes.</div>
     <div class="card"><b>Order of work</b>Set leveling first, then master gain. The limiter holds peaks
       at −0.3 dBFS whatever the gains are.</div>
-    <div class="card"><b>Q changes width</b>Filter Q narrows or widens every band; the gain you set on
-      the Equalizer tab stays exactly the same.</div>
     <div class="card"><b>Two balances</b>This balance is the DSP's own. Windows has a separate channel
       balance in the device properties.</div>
   </div>
 </section>
 
-<!-- ================= 8 · SETTINGS ================= -->
-<section class="page" data-page="9">
+<!-- ================= 13 · SETTINGS ================= -->
+<section class="page" data-page="13">
   <p class="kicker">Chapter 6</p>
   <h1>Settings &amp; audio routing</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
@@ -458,8 +586,8 @@
   </div>
 </section>
 
-<!-- ================= 9 · THEMES ================= -->
-<section class="page" data-page="10">
+<!-- ================= 14 · THEMES ================= -->
+<section class="page" data-page="14">
   <p class="kicker">Chapter 7</p>
   <h1>Colour themes</h1>
   <p class="sub" style="max-width:760px; margin-bottom:14px">Seven swatches on the Settings tab. The
@@ -480,8 +608,8 @@
     in every theme.</p>
 </section>
 
-<!-- ================= 10 · RETRO ================= -->
-<section class="page" data-page="11">
+<!-- ================= 15 · RETRO ================= -->
+<section class="page" data-page="15">
   <p class="kicker">Chapter 7 · continued</p>
   <h1>The Retro theme</h1>
   <div class="cols2" style="grid-template-columns: 1.5fr 1fr">
@@ -496,35 +624,40 @@
          <span class="retro-chip" style="background:#FF2A14"></span><b>Red</b></p>
       <ul style="margin-top:10px">
         <li>Spectrum bars run green at the foot, amber through the middle, red at the peak.</li>
-        <li>EQ faders and their tick marks are green; the knob grips stay red.</li>
-        <li>The tone sliders take the amber, and their grips the red.</li>
-        <li>Pretty much every gradient — the open tab pill, the wordmark, the buttons — climbs
-          green → amber → red and ends in the ladder red.</li>
-        <li>The power switch glows green, and the app mark in the header, the taskbar and the tray
-          uses the ladder itself.</li>
+        <li>EQ faders are red — the lit half, the gain in the knob and the Hz labels — while the part
+          above the knob is black, so the column reads as switched off.</li>
+        <li>The effect sliders are green, grips included, on a dark green track.</li>
+        <li>The wordmark is three solid blocks: AVIQ green, UALI amber, ZER red, with no fade.</li>
+        <li>The power switch glows green when it is on and turns red when the equaliser is off; the
+          app mark in the header, the taskbar and the tray uses the ladder itself.</li>
       </ul>
     </div>
   </div>
-  <div class="cols3" style="margin-top:22px">
+  <div class="cols3" style="margin-top:18px; font-size:12px; line-height:1.5">
     <div class="card">
-      <p style="margin:0"><b style="color:#22D40F">Green</b> marks what is set — the fader fill, the
-        ticks, the power ring and the foot of every bar.</p>
+      <p style="margin:0"><b style="color:#22D40F">Green</b> is the foot of the ladder, the effect
+        sliders, the power ring while the equaliser is on — and the <b>Equalizer</b> tab, whose pill
+        is solid green with a green glow on hover.</p>
     </div>
     <div class="card">
-      <p style="margin:0"><b style="color:#FFD400">Amber</b> is the working middle — the tone slider
-        fills, the centre of the spectrum ladder, the midpoint of the gradients.</p>
+      <p style="margin:0"><b style="color:#FFD400">Amber</b> is the middle band of the ladder, the UALI
+        block of the wordmark — and the <b>Presets</b> and <b>Processing</b> tabs, both amber.</p>
     </div>
     <div class="card">
-      <p style="margin:0"><b style="color:#FF2A14">Red</b> is the top of the scale — every gradient
-        ends there, and so do the knob grips and the hover outlines.</p>
+      <p style="margin:0"><b style="color:#FF2A14">Red</b> is the top of the scale: peak blocks, the
+        faders and their Hz labels, the ZER block, the power switch when off, the <b>Settings</b> tab
+        and the ⓘ beside Effects.</p>
     </div>
   </div>
+  <p class="sub" style="margin-top:14px">Each tab lights up in its own colour: green around Equalizer,
+    amber around Presets and Processing, red around Settings — the outline of a hovered tab is that
+    tab's colour rather than the theme's red.</p>
 </section>
 
-<!-- ================= 11 · TRAY + COMPACT ================= -->
-<section class="page" data-page="12">
+<!-- ================= 16 · TRAY + POWER ================= -->
+<section class="page" data-page="16">
   <p class="kicker">Chapter 8</p>
-  <h1>Tray, compact bar and the power switch</h1>
+  <h1>Tray and the power switch</h1>
   <div class="cols2" style="grid-template-columns: 1fr 1fr">
     <div>
       <h2>Notification area</h2>
@@ -537,9 +670,10 @@
         <li>Started with tray, the app boots straight to the notification area.</li>
       </ul>
       <h2>Compact bar</h2>
-      <p>The collapse button in the header turns the window into a narrow player strip: app mark,
-        stereo meter, now playing, a volume slider, transport buttons and the expand button. The
-        volume slider drives Master gain.</p>
+      <p>The collapse button in the header folds the window into a 23 px strip that can be parked on
+        a Windows caption bar. Its volume slider moves the Windows volume of the default output, so
+        it agrees with the volume keys and the flyout. The strip is shown in full on the next page;
+        double-click it, anywhere, to get the window back.</p>
     </div>
     <div>
       <div class="card">
@@ -550,8 +684,8 @@
         <ul style="margin-bottom:0">
           <li>Active theme and power state are remembered.</li>
           <li>Your presets and the Custom curve are kept.</li>
-          <li>Window position and size are reset per session; the window always opens centred at
-            1180 × 760.</li>
+          <li>The full window always opens centred at 1180 × 760; the compact bar remembers the spot
+            it was left in.</li>
         </ul>
       </div>
       <img class="shot" style="margin-top:14px" src="img/settings-retro.png" alt="Settings tab in Retro">
@@ -560,8 +694,48 @@
   </div>
 </section>
 
-<!-- ================= 12 · TROUBLESHOOTING ================= -->
-<section class="page" data-page="13">
+<!-- ================= 17 · COMPACT MINI-PLAYER ================= -->
+<section class="page" data-page="17">
+  <p class="kicker">Chapter 8 · continued</p>
+  <h1 style="margin-bottom:8px">The compact mini-player</h1>
+  <p class="sub" style="max-width:940px; margin-bottom:12px">Collapsed, the window is a single 23 px
+    strip — exactly the height of a Windows caption bar — so it can sit on the title bar of whatever
+    you are working in instead of covering it. Nothing about it is a mock-up: the two-row meter is the
+    live stereo level, the title is the track Windows is playing right now, and the transport drives
+    the same player.</p>
+  <img class="shot" style="width:1003px" src="img/compact-orange.png" alt="The compact bar in Orange">
+  <p class="caption">Orange, the reference palette — app mark, live stereo meter, now playing, volume and transport</p>
+  <img class="shot" style="width:1003px; margin-top:14px" src="img/compact-retro.png" alt="The compact bar in Retro">
+  <p class="caption">The same strip in Retro — the meter becomes the green → amber → red ladder and the transport symbols turn red</p>
+  <div class="cols2" style="margin-top:16px; grid-template-columns:1fr 1fr; gap:0 24px">
+    <div>
+      <img class="shot" src="img/compact-orange-zoom.png" alt="Volume and transport, three times life size">
+      <p class="caption">Volume and transport, three times life size</p>
+      <h2>Bare transport symbols</h2>
+      <p>Previous, play/pause, stop and next are icons only: no pill, no outline, no tooltip. They are
+        painted in the theme's accent colour and, hovered or pressed, they brighten and glow in that
+        same colour — orange in Orange, red in Retro.</p>
+    </div>
+    <div>
+      <img class="shot" src="img/compact-retro-zoom.png" alt="Volume and transport in Retro, three times life size">
+      <p class="caption">The same detail in Retro</p>
+      <h2>One colour at a time</h2>
+      <p>The fill is a single flat colour that changes band rather than a stripe of three: green up to
+        70 %, amber from 71 to 90 %, red above that. Click anywhere on the track to jump to that level.</p>
+    </div>
+  </div>
+  <div class="tips">
+    <div class="card"><b>Parks on the caption bar</b>Drag the strip anywhere and it stays there next
+      time; on release it snaps back onto the screen if you carried it off the edge.</div>
+    <div class="card"><b>Live, not decorative</b>The meter moves with the mix and the title follows the
+      player, so the strip tells you what the equaliser is working on.</div>
+    <div class="card"><b>Nothing to hover</b>There are no tooltips anywhere on the strip; the symbols
+      are literal. Double-click to expand, single-drag to move.</div>
+  </div>
+</section>
+
+<!-- ================= 18 · TROUBLESHOOTING ================= -->
+<section class="page" data-page="18">
   <p class="kicker">Chapter 9</p>
   <h1>Troubleshooting</h1>
   <table>
@@ -579,6 +753,9 @@
     <tr><td><b>No sound after routing</b></td>
         <td>Press <b>Stop routing</b> to hand the default back to the speakers, then route again once
             the output device is correct.</td></tr>
+    <tr><td><b>Lyrics panel is empty</b></td>
+        <td>The player has no timed lyrics for that track. The panel shows whatever the player
+            supplies; it does not fetch words from the internet.</td></tr>
     <tr><td><b>FxSound is also installed</b></td>
         <td>Its driver keeps reclaiming the Windows default and the two enhancers process the same
             stream. Close FxSound, or leave its power off.</td></tr>
@@ -598,8 +775,8 @@
   </div>
 </section>
 
-<!-- ================= 13 · FILES / UNINSTALL ================= -->
-<section class="page" data-page="14">
+<!-- ================= 19 · FILES / UNINSTALL ================= -->
+<section class="page" data-page="19">
   <p class="kicker">Chapter 10</p>
   <h1>Files, uninstall and licence</h1>
   <div class="cols2">
@@ -610,13 +787,13 @@
           <code>Uninstall.exe</code>.</li>
         <li>Start menu shortcut; optional desktop shortcut and run-at-login entry.</li>
         <li>An entry in <b>Apps &amp; features</b>.</li>
-        <li>Seven themes, power button and savable presets.</li>
+        <li>Seven themes, power button, the lyrics panel and savable presets.</li>
       </ul>
       <h2>Uninstalling</h2>
       <p>Use <b>Apps &amp; features → Aviqualizer → Uninstall</b>, or
         <code>Uninstall.exe /uninstall /silent</code>. The setup also removes VB-CABLE, because the
         cable is installed for this app. Windows finishes clearing the driver on the next restart —
-        unreinstall after that, or the old driver is still marked for deletion. Your presets and
+        uninstall after that, or the old driver is still marked for deletion. Your presets and
         settings are kept.</p>
     </div>
     <div>
@@ -626,8 +803,8 @@
       <p>VB-CABLE is free donationware by VB-Audio Software, shipped unchanged and credited; its
         licence allows bundling and silent deployment as long as it is credited and not resold.</p>
       <div class="card" style="margin-top:14px">
-        <p style="margin:0"><b>Aviqualizer 1.0</b> — ten-band octave equaliser for Windows.<br>
-          <span class="sub">Settings, presets and this manual describe build 1.0.</span></p>
+        <p style="margin:0"><b>Aviqualizer 1.1</b> — ten-band octave equaliser for Windows.<br>
+          <span class="sub">Settings, presets and this manual describe build 1.1.</span></p>
       </div>
     </div>
   </div>
