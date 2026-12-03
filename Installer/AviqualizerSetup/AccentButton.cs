@@ -47,10 +47,22 @@ namespace AviqualizerSetup
 
             Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
 
-            using (GraphicsPath path = Rounded(bounds, 8))
+            // the 6 px margin lets the app's accent glow live inside the control, since a
+            // WinForms paint is clipped to its own rectangle
+            Rectangle inner = Rectangle.Inflate(bounds, -6, -6);
+
+            if (Enabled)
+            {
+                using var halo = new SolidBrush(Color.FromArgb(14, InstTheme.Accent));
+                for (int i = 5; i >= 1; i--)
+                using (GraphicsPath ring = Rounded(Rectangle.Inflate(inner, i, i), 8 + i))
+                    g.FillPath(halo, ring);
+            }
+
+            using (GraphicsPath path = Rounded(inner, 8))
             {
                 using (LinearGradientBrush fill = InstTheme.Gradient(
-                    bounds, Scaled(InstTheme.PillBlend(), Enabled ? 1f : 0.55f)))
+                    inner, Scaled(InstTheme.PillBlend(), Enabled ? 1f : 0.55f)))
                     g.FillPath(fill, path);
 
                 using Pen stroke = new Pen(Enabled
@@ -60,7 +72,7 @@ namespace AviqualizerSetup
             }
 
             Color textColor = Enabled ? InstTheme.ButtonText : InstTheme.DisabledText;
-            TextRenderer.DrawText(g, Text, Font, bounds, textColor,
+            TextRenderer.DrawText(g, Text, Font, inner, textColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 

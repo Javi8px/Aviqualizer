@@ -1,6 +1,78 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
+# ---- the segmented bars mark (mirror of Aviqualizer/AppIcon.cs) ----
+
+# heights as a fraction of the space above the baseline, matching the reference bars
+$heights = @(0.71, 1.00, 0.86, 0.62)
+
+$stops = @(
+    @(0.00, 0x4A, 0x1E, 0x08),
+    @(0.10, 0x7A, 0x32, 0x0C),
+    @(0.18, 0xC8, 0x5C, 0x12),
+    @(0.22, 0xFF, 0xD9, 0xA0),
+    @(0.31, 0xFF, 0xD9, 0xA0),
+    @(0.42, 0xFF, 0x9A, 0x2E),
+    @(0.65, 0xFF, 0x8A, 0x22),
+    @(0.85, 0xFF, 0x8A, 0x22),
+    @(1.00, 0xFF, 0xA8, 0x46)
+)
+
+function Get-RampColor {
+    param($Stops, [double]$T)
+
+    if ($T -le $Stops[0][0]) {
+        return [System.Drawing.Color]::FromArgb(255, $Stops[0][1], $Stops[0][2], $Stops[0][3])
+    }
+
+    for ($s = 1; $s -lt $Stops.Count; $s++) {
+        if ($T -gt $Stops[$s][0]) { continue }
+
+        $from = $Stops[$s - 1]
+        $to = $Stops[$s]
+        $span = [Math]::Max(0.0001, $to[0] - $from[0])
+        $k = ($T - $from[0]) / $span
+
+        return [System.Drawing.Color]::FromArgb(255,
+            [int][Math]::Round($from[1] + ($to[1] - $from[1]) * $k),
+            [int][Math]::Round($from[2] + ($to[2] - $from[2]) * $k),
+            [int][Math]::Round($from[3] + ($to[3] - $from[3]) * $k))
+    }
+
+    $last = $Stops[$Stops.Count - 1]
+    return [System.Drawing.Color]::FromArgb(255, $last[1], $last[2], $last[3])
+}
+
+function New-RoundedRect {
+    param([single]$X, [single]$Y, [single]$W, [single]$H, [single]$R)
+
+    $R = [Math]::Min($R, [Math]::Min($W, $H) / 2.0)
+    $D = $R * 2
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $path.AddArc($X, $Y, $D, $D, 180, 90)
+    $path.AddArc(($X + $W - $D), $Y, $D, $D, 270, 90)
+    $path.AddArc(($X + $W - $D), ($Y + $H - $D), $D, $D, 0, 90)
+    $path.AddArc($X, ($Y + $H - $D), $D, $D, 90, 90)
+    $path.CloseFigure()
+    return $path
+}
+
+function Add-Band {
+    param($G, [double]$X, [double]$W, [int]$S, [int]$Alpha)
+
+    $band = New-Object System.Drawing.RectangleF([single]$X, [single](-$S), [single]$W, [single]($S * 2))
+    $b = New-Object System.Drawing.Drawing2D.LinearGradientBrush($band, [System.Drawing.Color]::White, [System.Drawing.Color]::White, [single]0)
+    $blend = New-Object System.Drawing.Drawing2D.ColorBlend(3)
+    $blend.Colors = @(
+        [System.Drawing.Color]::FromArgb(0, 255, 255, 255),
+        [System.Drawing.Color]::FromArgb($Alpha, 255, 255, 255),
+        [System.Drawing.Color]::FromArgb(0, 255, 255, 255) )
+    $blend.Positions = @([single]0.0, [single]0.5, [single]1.0)
+    $b.InterpolationColors = $blend
+    $G.FillRectangle($b, $band)
+    $b.Dispose()
+}
+
 function New-BarsIcon {
     param([int]$S)
 
@@ -11,80 +83,56 @@ function New-BarsIcon {
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.Clear([System.Drawing.Color]::Transparent)
 
-    # dark tile, same near-black as the visualiser panel
+    # the original dark tile: the shipped icon has no glass housing, that treatment is used
+    # inside the app only (mirror of AppIcon.Draw size, glass: false)
     $r = [Math]::Max(2.0, $S * 0.20)
-    $tile = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $tile.AddArc(0, 0, $r * 2, $r * 2, 180, 90)
-    $tile.AddArc($S - $r * 2, 0, $r * 2, $r * 2, 270, 90)
-    $tile.AddArc($S - $r * 2, $S - $r * 2, $r * 2, $r * 2, 0, 90)
-    $tile.AddArc(0, $S - $r * 2, $r * 2, $r * 2, 90, 90)
-    $tile.CloseFigure()
-    $bg = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 7, 3, 2))
-    $g.FillPath($bg, $tile)
-    $bg.Dispose()
+    $tile = New-RoundedRect 0 0 $S $S $r
+    $tileBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 7, 3, 2))
+    $g.FillPath($tileBrush, $tile)
+    $tileBrush.Dispose()
+    $tile.Dispose()
 
     $left = $S * 0.15
     $right = $S * 0.85
     $baselineY = $S * 0.80
     $barW = ($right - $left) * 0.215
     $gap = ($right - $left - 4 * $barW) / 3
-
-    # heights as a fraction of the space above the baseline, matching the reference bars
-    $heights = @(0.71, 1.00, 0.86, 0.62)
     $maxH = ($baselineY - $S * 0.14)
 
-    $stops = @(
-        @(0.00, 255, 235, 190),
-        @(0.16, 255, 208, 135),
-        @(0.32, 255, 185, 97),
-        @(0.46, 255, 168, 70),
-        @(0.60, 255, 149, 47),
-        @(0.70, 255, 138, 36),
-        @(0.80, 255, 128, 25),
-        @(0.88, 246, 114, 16),
-        @(0.94, 227, 102, 18),
-        @(1.00, 214, 93, 20)
-    )
+    # fewer, thicker steps at icon sizes; the full ladder once there is room for it
+    $rows = 10
+    if ($S -le 20) { $rows = 6 } elseif ($S -le 64) { $rows = 8 }
 
-    $radius = [Math]::Max(1.0, $barW / 2)
+    $pitch = $maxH / $rows
+    $segmentGap = [Math]::Max(0.55, $pitch * 0.16)
+    $segmentH = $pitch - $segmentGap
+    $segmentR = [Math]::Max(0.4, [Math]::Min($barW, $segmentH) * 0.22)
 
     for ($i = 0; $i -lt 4; $i++) {
+        $count = [int][Math]::Round($heights[$i] * $rows)
+        $count = [Math]::Max(2, [Math]::Min($count, $rows))
         $x = $left + $i * ($barW + $gap)
-        $h = [Math]::Max($barW, $maxH * $heights[$i])
-        $top = $baselineY - $h
 
-        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-        $path.AddArc($x, $top, $radius * 2, $radius * 2, 180, 90)
-        $path.AddArc($x + $barW - $radius * 2, $top, $radius * 2, $radius * 2, 270, 90)
-        $path.AddLine($x + $barW, $baselineY, $x, $baselineY)
-        $path.CloseFigure()
+        for ($row = $rows - $count; $row -lt $rows; $row++) {
+            $cellTop = $baselineY - ($rows - $row) * $pitch
+            $y = $cellTop + $segmentGap / 2
 
-        $rect = New-Object System.Drawing.RectangleF($x, $top, $barW, $h)
-        $grad = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-            (New-Object System.Drawing.PointF($x, $top)),
-            (New-Object System.Drawing.PointF($x, $baselineY)),
-            [System.Drawing.Color]::White, [System.Drawing.Color]::Black)
-        $blend = New-Object System.Drawing.Drawing2D.ColorBlend($stops.Count)
-        $blend.Positions = [single[]]($stops | ForEach-Object { [single]$_[0] })
-        $blend.Colors = [System.Drawing.Color[]]($stops | ForEach-Object {
-            [System.Drawing.Color]::FromArgb(255, $_[1], $_[2], $_[3]) })
-        $grad.InterpolationColors = $blend
-        $g.FillPath($grad, $path)
-
-        $grad.Dispose()
-        $path.Dispose()
+            $colour = Get-RampColor $stops (($row + 0.5) / $rows)
+            $segment = New-RoundedRect $x $y $barW ([Math]::Max(0.6, $segmentH)) $segmentR
+            $brush = New-Object System.Drawing.SolidBrush($colour)
+            $g.FillPath($brush, $segment)
+            $brush.Dispose()
+            $segment.Dispose()
+        }
     }
 
-    # cream floor line under the bars
-    $floorH = [Math]::Max(1.0, $S * 0.045)
-    $floorRect = New-Object System.Drawing.RectangleF($left, $baselineY, ($right - $left), $floorH)
-    $floorGrad = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-        (New-Object System.Drawing.PointF($left, $baselineY)),
-        (New-Object System.Drawing.PointF($left, ($baselineY + $floorH))),
-        [System.Drawing.Color]::FromArgb(255, 248, 182, 107),
-        [System.Drawing.Color]::FromArgb(255, 234, 179, 107))
-    $g.FillRectangle($floorGrad, $floorRect)
-    $floorGrad.Dispose()
+    # slim cream floor line under the bars, as on the original mark
+    $floorH = [Math]::Max(1.0, $S * 0.035)
+    $floor = New-RoundedRect $left $baselineY ($right - $left) $floorH ($floorH / 2)
+    $floorBrush = New-Object System.Drawing.SolidBrush((Get-RampColor $stops 1.0))
+    $g.FillPath($floorBrush, $floor)
+    $floorBrush.Dispose()
+    $floor.Dispose()
 
     $g.Dispose()
     return $bmp

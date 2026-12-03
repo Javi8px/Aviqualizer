@@ -182,7 +182,7 @@ namespace AviqualizerSetup
             Panel pathFrame = new Panel
             {
                 Location = new Point(26, 142),
-                Size = new Size(502, 28),
+                Size = new Size(502, 32),
                 BackColor = Card
             };
             pathFrame.Paint += (_, e) => ControlPaint.DrawBorder(
@@ -196,17 +196,13 @@ namespace AviqualizerSetup
             _path.Text = _options.InstallDir;
             pathFrame.Controls.Add(_path);
 
-            Button browse = new Button
+            // same 8 px ghost button as the app's secondary buttons
+            GhostButton browse = new GhostButton
             {
                 Text = "Browse...",
                 Location = new Point(534, 142),
-                Size = new Size(100, 28),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Card,
-                ForeColor = Foreground
+                Size = new Size(100, 32)
             };
-            browse.FlatAppearance.BorderColor = Stroke;
-            browse.FlatAppearance.MouseOverBackColor = Hover;
             browse.Click += Browse_Click;
 
             _desktop.Text = "Create a desktop shortcut";
@@ -234,8 +230,8 @@ namespace AviqualizerSetup
             Panel themes = BuildThemeRow();
 
             _install.Text = "Install";
-            _install.Location = new Point(440, 340);
-            _install.Size = new Size(194, 38);
+            _install.Location = new Point(440, 332);
+            _install.Size = new Size(194, 46);
             _install.BackColor = Surface;
             _install.Font = new Font("Segoe UI Semibold", 10f);
             _install.Click += async (_, __) => await InstallAsync();
@@ -383,22 +379,14 @@ namespace AviqualizerSetup
 
         private Button WindowButton(string glyph, string tip, Color hover, EventHandler onClick, int x)
         {
-            Button button = new Button
+            // rounded 6 px hover plate, the app's IconButton look
+            WindowGlyphButton button = new WindowGlyphButton(glyph, hover, Surface, Foreground)
             {
-                Text = glyph,
                 Location = new Point(x, 19),
-                Size = new Size(36, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Surface,
-                ForeColor = Foreground,
-                Font = new Font("Segoe MDL2 Assets", 10f),
-                TabStop = false
+                Size = new Size(36, 30)
             };
 
             _tooltip.SetToolTip(button, tip);
-            button.FlatAppearance.BorderSize = 0;
-            button.FlatAppearance.MouseOverBackColor = hover;
-            button.FlatAppearance.MouseDownBackColor = Hover;
             button.Click += onClick;
 
             return button;
