@@ -1,7 +1,12 @@
-# Aviqualizer — session log, 1 December 2026
+# Aviqualizer — session logs
 
-Working record of the changes made in this chat. The per-change technical detail lives in
-`HANDOFF.md` (items 32–42); this file is the readable summary to pick the work up later.
+Readable record of the work done across chats; the per-change technical detail lives in
+`HANDOFF.md` and each session below names the items it covers. The newest session is at the end.
+
+## Session — 1 December 2026
+
+The first chat: the mini player, the volume control, the faders, the power switch and the Retro
+palette (items 32–45).
 
 Project: `C:\projects\EQ app build` — WPF / .NET 10 EQ app ("Aviqualizer"), installed at
 `C:\Program Files\Aviqualizer`.
@@ -80,6 +85,64 @@ Project: `C:\projects\EQ app build` — WPF / .NET 10 EQ app ("Aviqualizer"), in
   hash matches the installed DLL. App runs in the tray (`Aviqualizer.exe --tray`).
 - Settings live in `%APPDATA%\Aviqualizer\settings.json`; presets in the same folder.
 
+---
+
+## Session — 2 December 2026 (compact bar polish and the manual)
+
+Picks up after the 1 December log above; the technical detail for everything here is `HANDOFF.md`
+items 73–78 (items 43–72, which cover the earlier bar work, are in that file too).
+
+## What was asked and what was done
+
+1. **“The hit colour should have the same symbol colour … red symbols means red hit glow.”**
+   The transport glyphs lit up with `ThemeAccentStrong`, which in Retro is the ladder's *yellow* while
+   the accent is red. Hover and press now derive from the symbol's own colour: `Theme.Lighten` mixes
+   it 24 % / 44 % toward white (`ThemeAccentHover`, `ThemeAccentPress`) and a `DropShadowEffect` in
+   `ThemeAccentGlowColor` adds the halo. A red theme glows red, an orange theme glows orange. Item 73.
+
+2. **“The stop symbol looks too rounded, a stop button should always be square.”**
+   `IconStop` still carried `RadiusX/Y="2.6"` from the rounded-pill era; zeroed. Item 74.
+
+3. **“In retro the outline of the compact mini player looks green — make it dark, almost black.”**
+   New `CompactFrame` brush: Retro gets `#141414`, every other theme keeps `ThemeLine`. The meter
+   panel's housing was moved onto the same brush as well, so in Retro nothing around the ladders is
+   green except the lit cells. Items 75–76.
+
+4. **“Here too, change the green for the same dark colour as the outline.”** (the volume slider's
+   unfilled half). It was `ThemeHover` (`#14200B` in Retro) with a `ThemeLine` ring. New `SliderTrack`
+   brush: Retro `#141414`, other themes `ThemeHover`; the ring is `CompactFrame`. Every `GlowSlider`
+   shares it, so the full window's sliders match. Item 77.
+
+5. **“New screenshots for the manual PDF in landscape, remove the portrait manual, and show the new
+   Compact Mini-Player in orange and in Retro, with the bars live while playing music.”**
+   All app captures in `manual/img/` were re-shot from the installed build during playback, using a
+   harness that expands the bar, selects tabs through UI Automation, and keeps the liveliest of six
+   to eight frames per shot. New page 13 “The compact mini-player” carries the real 1340×23 strip in
+   both palettes plus 3× detail crops; troubleshooting and files moved to 14 and 15. The portrait PDF
+   and its CSS/script were deleted. `Aviqualizer-Manual-Landscape.pdf` is 15 pages, 4.05 MB. Item 78.
+
+## Current state when this was saved
+
+- Theme **orange**, compact bar **on**, parked at `1644,0` (1340×23, snapped to the top edge).
+- Installed copy current (`C:\Program Files\Aviqualizer`); installer payload rebuilt and reinstalled
+  after every change; app running in compact mode.
+- Uncommitted: `App.xaml`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `Theme.cs`, `Settings.cs`,
+  `Controls/StereoMeterView.cs`, `HANDOFF.md`, `Installer/AviqualizerSetup/payload/app.zip`, all of
+  `manual/` (new `compact-*` shots included), the landscape PDF (modified) and the portrait PDF
+  (deleted). Nothing has been pushed.
+
+## Notes worth remembering
+
+- `dotnet` is not on PATH — use `./.dotnet/dotnet.exe`; `export MSYS_NO_PATHCONV=1
+  MSYS2_ARG_CONV_EXCL='*'` before `/flag` arguments.
+- `{DynamicResource …}` in a `ControlTemplate.Triggers` setter silently does nothing; put theme-driven
+  triggers in `Style.Triggers` (this is what broke the transport hover twice).
+- Expanding the compact bar writes `Compact: false` to the settings file, so any scripted run that
+  wants the bar back must set `Compact: true` before starting the app.
+- Headless Chrome writes the PDF/PNG a second or two after exiting: poll for the file.
+- Screen captures need `SetForegroundWindow` first, or you silently photograph whatever window is in
+  front (it reads as an all-black “regression”).
+
 ## To continue
 
 - Build: `./.dotnet/dotnet.exe build Aviqualizer/Aviqualizer.csproj -c Release` (kill
@@ -91,3 +154,48 @@ Project: `C:\projects\EQ app build` — WPF / .NET 10 EQ app ("Aviqualizer"), in
 - Screenshot trick used this session: UIA `SelectionItemPattern.Select()` on the `TabEq` radio button
   to open the Equalizer page, then `PrintWindow(..., 2)` so the capture works even when the window is
   behind other apps.
+
+## Session — 3 December 2026 (spectrum 1.1, manual refresh, release v1.1)
+
+This session picked up the full-screen visualiser and carried it through to a public release.
+
+**What the user asked for, in order**
+
+1. Scale the full-screen wall down again and fade its mirror further — `SidePad`/`TopPad` 0.20, mirror
+   mask alphas 0x22 / 0x0E / 0x02.
+2. "Match the mirroring" — the reflection went back to a true mirror (positions *and* colours), undoing
+   the red→green continuation that had been built two turns earlier.
+3. Give the app's own Equalizer spectrum the full-screen band order: ten bands, mirrored, 16 kHz at both
+   edges and 63 Hz in the middle. That is `SpectrumView.HzScale` + `BandFor`, `ColumnCount="20"` in
+   `MainWindow.xaml`, and the spread axis printing the mirrored labels.
+4. Make the full-screen view work in every theme, in that theme's own colour — `RebuildFaded()` now
+   builds the ramp per palette (`FadedRetroStops` in Retro, `FadedTintedStops` hue-rotated elsewhere).
+5. Remove the two dotted L/R meter columns from the spectrum card and give their width to the bars.
+6. Delete the now-unused `Controls/StereoDotMeter.cs`.
+7. Commit the work (twice: the visualiser/spectrum, then the installer + payload).
+8. Refresh the manual with the new features and all new screenshots.
+9. Push it as a new GitHub release, version 1.1.
+10. Save the chat for later — this entry and HANDOFF items 140-141.
+
+**Where it stands**
+
+- App 1.1.0 built, installed, running on Orange with the Equalizer tab open.
+- `dist/AviqualizerSetup.exe` 9.88 MB rebuilt from the same source; payload hash matched the installed
+  `Aviqualizer.dll` on every rebuild.
+- Manual: 19 pages A4 landscape, 4.58 MB, every screenshot retaken; portrait edition deleted.
+- Git: branch `source` pushed, tag `v1.1`, release <https://github.com/Weravi/Aviqualizer/releases/tag/v1.1>
+  with the setup EXE attached. Uncommitted by choice: `HANDOFF.md`, `CHAT_LOG.md`, `RELEASE_NOTES.md`,
+  `.gitignore`, and the loose reference images (`full open spectrum-Aviqualizer.png`, `icon-preview.png`,
+  `manualbackground.jpeg`).
+
+**To continue**
+
+- Build: `cd Aviqualizer && ../.dotnet/dotnet.exe build Aviqualizer.csproj -c Release`; publish into
+  `C:\Program Files\Aviqualizer`; then `powershell -NoProfile -ExecutionPolicy Bypass -File
+  Installer/build-setup.ps1` for the setup EXE.
+- Full-screen tunables: `Aviqualizer/FullSpectrumWindow.cs` (one object initialiser).
+- Spectrum rendering: `Aviqualizer/Controls/SpectrumView.cs` — `HzScale`, `BandFor`, `BandRange`,
+  `BlockBrush`, `RebuildFaded`, the mirror block in `OnRender`.
+- Manual: edit `manual/manual.html`, shoot into `manual/img/` at the window's own 1180 × 706 bounds,
+  then print through the CDP script (headless `--print-to-pdf` is dead on this machine — recipe in
+  HANDOFF 141).
