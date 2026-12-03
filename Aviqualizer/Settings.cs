@@ -12,6 +12,20 @@ namespace Aviqualizer
         /// <summary>The header power switch: off bypasses the processing chain.</summary>
         public bool Enabled { get; set; } = true;
 
+        /// <summary>The window wears the bezel frame; off leaves it bare, with no outline at all.</summary>
+        public bool MetalFrame { get; set; } = true;
+
+        /// <summary>Which metal the bezel is made of: "silver", "gold" or "black".</summary>
+        public string Bezel { get; set; } = "silver";
+
+        /// <summary>The slim bar was on screen when the app last closed.</summary>
+        public bool Compact { get; set; }
+
+        /// <summary>Where the slim bar was parked, so it reopens in the same spot.</summary>
+        public double? CompactLeft { get; set; }
+
+        public double? CompactTop { get; set; }
+
         private static string Folder => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aviqualizer");
 

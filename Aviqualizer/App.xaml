@@ -29,10 +29,118 @@
         <SolidColorBrush x:Key="ThemeTextSoft" Color="#E0AE86"/>
         <SolidColorBrush x:Key="ThemeLine" Color="#2A1408"/>
         <SolidColorBrush x:Key="ThemeLineStrong" Color="#4A2A13"/>
-        <SolidColorBrush x:Key="ThemePanel" Color="#070302"/>
-        <SolidColorBrush x:Key="ThemePanelSoft" Color="#D9070302"/>
+        <SolidColorBrush x:Key="ThemePanel" Color="#000000"/>
+        <SolidColorBrush x:Key="ThemePanelSoft" Color="#66000000"/>
         <SolidColorBrush x:Key="ThemeHover" Color="#1A0C05"/>
         <Color x:Key="ThemeAccentColor">#FF8A22</Color>
+        <!-- the transport symbols' own colour, and the two tints they light up with (Theme.Apply sets these) -->
+        <Color x:Key="ThemeAccentGlowColor">#FF8A22</Color>
+        <SolidColorBrush x:Key="ThemeAccentHover" Color="#FF9A3E"/>
+        <SolidColorBrush x:Key="ThemeAccentPress" Color="#FFB05A"/>
+        <!-- accent buttons: the pill gradient with its pale rim and glow, as before. Theme.Apply
+             repoints all three per palette, and Retro makes the button the solid red of its
+             Settings tab (the gradient's green end made every button look green there). -->
+        <LinearGradientBrush x:Key="ButtonFill" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFC46A" Offset="0"/>
+            <GradientStop Color="#FF9A2E" Offset="0.5"/>
+            <GradientStop Color="#D2500C" Offset="1"/>
+        </LinearGradientBrush>
+        <Color x:Key="ButtonGlowColor">#FF8A22</Color>
+        <!-- the rim an accent button lights up with under the pointer (Theme.Apply keeps it in the
+             palette's own bright colour; Retro uses its red rather than white) -->
+        <SolidColorBrush x:Key="ButtonHoverEdge" Color="#FFF6EA"/>
+        <!-- the outlined buttons' rim (Theme.Apply keeps it in the palette's hue) -->
+        <SolidColorBrush x:Key="GhostButtonEdge" Color="#4A2A13"/>
+        <!-- the slim bar's outer edge; retro overrides it with a neutral near-black (Theme.Apply) -->
+        <SolidColorBrush x:Key="CompactFrame" Color="#2A1408"/>
+        <!-- the empty half of a slider track; retro also overrides it with a neutral near-black -->
+        <SolidColorBrush x:Key="SliderTrack" Color="#1A0C05"/>
+        <!-- the checked header tab's pill; retro gives each tab its own colour (Theme.Apply) -->
+        <SolidColorBrush x:Key="TabPillGreen" Color="#FF9A2E"/>
+        <SolidColorBrush x:Key="TabPillYellow" Color="#FF9A2E"/>
+        <SolidColorBrush x:Key="TabPillRed" Color="#FF9A2E"/>
+        <Color x:Key="TabPillGreenGlow">#FF8A22</Color>
+        <Color x:Key="TabPillYellowGlow">#FF8A22</Color>
+        <Color x:Key="TabPillRedGlow">#FF8A22</Color>
+        <!-- the hover outline of a header tab, in that tab's colour (Theme.Apply) -->
+        <SolidColorBrush x:Key="TabEdgeGreen" Color="#FF8A22"/>
+        <SolidColorBrush x:Key="TabEdgeYellow" Color="#FF8A22"/>
+        <SolidColorBrush x:Key="TabEdgeRed" Color="#FF8A22"/>
+
+        <!-- ===== the window bezel, in the three metals the Settings page offers =====
+             Each metal is a pair: *Rim is the 3 px band round the window, whose top and bottom lips
+             catch the light and whose sides stay dark; *Corner fills each quarter arc so the light
+             runs round the bend and hands over to the side. The rim's offsets are tiny because they
+             map to the whole window height (~15 px of light at each end). -->
+
+        <!-- silver: the default. Near-black sides, a pale steel lip top and bottom. -->
+        <LinearGradientBrush x:Key="BezelSilverRim" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#B4B4B4" Offset="0"/>
+            <GradientStop Color="#3A3A3A" Offset="0.008"/>
+            <GradientStop Color="#232323" Offset="0.02"/>
+            <GradientStop Color="#1C1C1C" Offset="0.5"/>
+            <GradientStop Color="#232323" Offset="0.98"/>
+            <GradientStop Color="#3A3A3A" Offset="0.992"/>
+            <GradientStop Color="#B4B4B4" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- the corner arc. It is mapped over the 28 px round tile rather than over the window, and
+             the fade is driven by height (the tile's 0 is the lip tangent, 0.5 the side tangent):
+             along a quarter arc height grows fastest at the start and slowest at the end, so these
+             stops are spread the same way, which makes the light read as one even run round the bend
+             instead of a bright patch that stops dead where the straight side begins. -->
+        <LinearGradientBrush x:Key="BezelSilverCorner" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#BEBEBE" Offset="0"/>
+            <GradientStop Color="#A2A2A2" Offset="0.07"/>
+            <GradientStop Color="#9A9A9A" Offset="0.146"/>
+            <GradientStop Color="#6E6E6E" Offset="0.25"/>
+            <GradientStop Color="#404040" Offset="0.371"/>
+            <GradientStop Color="#232323" Offset="0.5"/>
+            <GradientStop Color="#232323" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- gold: the same construction in a warm brass, so the lip reads yellow-metal without the
+             sides turning brown. -->
+        <LinearGradientBrush x:Key="BezelGoldRim" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#EBD3A0" Offset="0"/>
+            <GradientStop Color="#6A5636" Offset="0.008"/>
+            <GradientStop Color="#2A2419" Offset="0.02"/>
+            <GradientStop Color="#211D16" Offset="0.5"/>
+            <GradientStop Color="#2A2419" Offset="0.98"/>
+            <GradientStop Color="#6A5636" Offset="0.992"/>
+            <GradientStop Color="#EBD3A0" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="BezelGoldCorner" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#E6CE9A" Offset="0"/>
+            <GradientStop Color="#C9AE79" Offset="0.07"/>
+            <GradientStop Color="#C4A874" Offset="0.146"/>
+            <GradientStop Color="#8E7750" Offset="0.25"/>
+            <GradientStop Color="#4E4230" Offset="0.371"/>
+            <GradientStop Color="#2A2419" Offset="0.5"/>
+            <GradientStop Color="#2A2419" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- matte black: no gloss at all. The band is almost even and the lip is only a whisper of
+             grey, which is what keeps the corners readable without turning them shiny. -->
+        <LinearGradientBrush x:Key="BezelBlackRim" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#333333" Offset="0"/>
+            <GradientStop Color="#2A2A2A" Offset="0.008"/>
+            <GradientStop Color="#242424" Offset="0.02"/>
+            <GradientStop Color="#1F1F1F" Offset="0.5"/>
+            <GradientStop Color="#242424" Offset="0.98"/>
+            <GradientStop Color="#2A2A2A" Offset="0.992"/>
+            <GradientStop Color="#333333" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="BezelBlackCorner" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#383838" Offset="0"/>
+            <GradientStop Color="#343434" Offset="0.07"/>
+            <GradientStop Color="#323232" Offset="0.146"/>
+            <GradientStop Color="#2C2C2C" Offset="0.25"/>
+            <GradientStop Color="#252525" Offset="0.371"/>
+            <GradientStop Color="#1F1F1F" Offset="0.5"/>
+            <GradientStop Color="#1F1F1F" Offset="1"/>
+        </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="SliderFillGradient" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#B84008" Offset="0"/>
@@ -54,8 +162,9 @@
             <RectangleGeometry Rect="7,0,3.8,12" RadiusX="1.6" RadiusY="1.6"/>
         </GeometryGroup>
 
+        <!-- a stop button is a square, never a rounded block -->
         <GeometryGroup x:Key="IconStop">
-            <RectangleGeometry Rect="0.6,0.6,10.8,10.8" RadiusX="2.6" RadiusY="2.6"/>
+            <RectangleGeometry Rect="0.6,0.6,10.8,10.8" RadiusX="0" RadiusY="0"/>
         </GeometryGroup>
 
         <GeometryGroup x:Key="IconPrevious">
@@ -67,6 +176,10 @@
             <PathGeometry Figures="M0.4,0.4 L7.6,6 L0.4,11.6 Z"/>
             <RectangleGeometry Rect="9.2,0,2.4,12" RadiusX="1.1" RadiusY="1.1"/>
         </GeometryGroup>
+
+        <!-- lyrics toggle: three ruled lines beside a quaver, drawn with a stroke so it
+             stays crisp on either background -->
+        <PathGeometry x:Key="IconLyrics" Figures="M0.8,3 L8.4,3 M0.8,7 L8.4,7 M0.8,11 L8.4,11 M8.9,13 A2.1,2.1 0 1 0 13.1,13 A2.1,2.1 0 1 0 8.9,13 Z M13.1,12.6 L13.1,2 L15.4,3.2 L15.4,5.2"/>
 
         <Style x:Key="ThemeSwatchButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
@@ -148,7 +261,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource ThemeLineStrong}" BorderThickness="1">
+                                BorderBrush="{DynamicResource GhostButtonEdge}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -181,17 +294,17 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}"
-                                Background="{DynamicResource EmberGradient}"
+                                Background="{DynamicResource ButtonFill}"
                                 BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
                             <Border.Effect>
-                                <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="16" ShadowDepth="0" Opacity="0.6"/>
+                                <DropShadowEffect Color="{DynamicResource ButtonGlowColor}" BlurRadius="16" ShadowDepth="0" Opacity="0.6"/>
                             </Border.Effect>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Foreground" Value="#000000"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeTextBright}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ButtonHoverEdge}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -200,27 +313,42 @@
         </Style>
 
         <!-- transport buttons in the collapsed bar: the accent look with square corners -->
+        <!-- transport: the glyph is the button. No pill, no border, no glow behind it - the symbol
+             itself is painted in the theme's accent and simply brightens on hover / press -->
         <Style x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+            <Setter Property="Foreground" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="0" Padding="{TemplateBinding Padding}"
-                                Background="{DynamicResource EmberGradient}"
-                                BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
-                            <Border.Effect>
-                                <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="16" ShadowDepth="0" Opacity="0.6"/>
-                            </Border.Effect>
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="#000000"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeTextBright}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <!-- the symbol keeps its hue and only brightens, inside a glow of its own colour, so a
+                     red theme glows red rather than switching to the palette's pale accent -->
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeAccentHover}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect Color="{DynamicResource ThemeAccentGlowColor}"
+                                              BlurRadius="10" ShadowDepth="0" Opacity="0.9"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeAccentPress}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect Color="{DynamicResource ThemeAccentGlowColor}"
+                                              BlurRadius="14" ShadowDepth="0" Opacity="1"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- ================= tabs ================= -->
@@ -242,28 +370,98 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeHover}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
-                                <Setter TargetName="Bd" Property="Effect">
-                                    <Setter.Value>
-                                        <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="12"
-                                                          ShadowDepth="0" Opacity="0.35"/>
-                                    </Setter.Value>
-                                </Setter>
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background"
-                                        Value="{DynamicResource EmberGradient}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemePale}"/>
-                                <Setter TargetName="Bd" Property="Effect">
-                                    <Setter.Value>
-                                        <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="16"
-                                                          ShadowDepth="0" Opacity="0.55"/>
-                                    </Setter.Value>
-                                </Setter>
                                 <Setter Property="Foreground" Value="#200D04"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
+
+                            <!-- the checked pill's fill and glow come from the tab's own colour, so
+                                 Retro paints Equalizer green, Presets/Processing amber and Settings
+                                 red as solid glowing bars; every other palette sets all three to the
+                                 ember gradient it has always used -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="Tag" Value="green"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillGreen}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillGreenGlow}" BlurRadius="16"
+                                                          ShadowDepth="0" Opacity="0.6"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="Tag" Value="yellow"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillYellow}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillYellowGlow}" BlurRadius="16"
+                                                          ShadowDepth="0" Opacity="0.6"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="Tag" Value="red"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillRed}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillRedGlow}" BlurRadius="16"
+                                                          ShadowDepth="0" Opacity="0.6"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
+
+                            <!-- the hover outline lights up in the tab's own colour too, so Retro never
+                                 draws a red rim around the green or amber tabs -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="Tag" Value="green"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource TabEdgeGreen}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillGreenGlow}" BlurRadius="12"
+                                                          ShadowDepth="0" Opacity="0.35"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="Tag" Value="yellow"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource TabEdgeYellow}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillYellowGlow}" BlurRadius="12"
+                                                          ShadowDepth="0" Opacity="0.35"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="Tag" Value="red"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource TabEdgeRed}"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource TabPillRedGlow}" BlurRadius="12"
+                                                          ShadowDepth="0" Opacity="0.35"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -330,11 +528,13 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource EmberGradient}"/>
+                                <!-- the tick's fill is the "green pill": the palette's gradient
+                                     everywhere, Retro's solid green, glow included -->
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource TabPillGreen}"/>
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ThemePale}"/>
                                 <Setter TargetName="Box" Property="Effect">
                                     <Setter.Value>
-                                        <DropShadowEffect Color="{DynamicResource ThemeAccentColor}"
+                                        <DropShadowEffect Color="{DynamicResource TabPillGreenGlow}"
                                                           BlurRadius="10" ShadowDepth="0" Opacity="0.85"/>
                                     </Setter.Value>
                                 </Setter>
@@ -356,7 +556,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="7" CornerRadius="3.5" Background="{DynamicResource SliderFillGradient}">
+                        <Border Height="7" CornerRadius="3.5"
+                                Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}">
                             <Border.Effect>
                                 <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="12" ShadowDepth="0" Opacity="0.7"/>
                             </Border.Effect>
@@ -378,17 +579,29 @@
             </Setter>
         </Style>
 
+        <!-- the bar's volume handle: the same black disc, ring and amber grips as the effect knobs -->
         <Style x:Key="SliderThumb" TargetType="Thumb">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Grid Width="20" Height="20" Background="Transparent">
-                            <Ellipse Width="15" Height="15" Fill="{DynamicResource ThemeTextBright}" Stroke="{DynamicResource ThemeAccent}" StrokeThickness="1.5">
+                        <Grid Width="15" Height="15" Background="Transparent">
+                            <Ellipse Width="13" Height="13" Stroke="#040406" StrokeThickness="1.6">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#141418" Offset="0"/>
+                                        <GradientStop Color="#000000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
                                 <Ellipse.Effect>
-                                    <DropShadowEffect Color="{DynamicResource ThemeAccentColor}" BlurRadius="16" ShadowDepth="0" Opacity="1"/>
+                                    <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="1" Opacity="0.7"/>
                                 </Ellipse.Effect>
                             </Ellipse>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Rectangle Width="1.2" Height="5.8" Fill="{DynamicResource ThemeAccentPale}"/>
+                                <Rectangle Width="1.2" Height="5.8" Margin="1,0,0,0" Fill="{DynamicResource ThemeAccentPale}"/>
+                                <Rectangle Width="1.2" Height="5.8" Margin="1,0,0,0" Fill="{DynamicResource ThemeAccentPale}"/>
+                            </StackPanel>
                         </Grid>
                     </ControlTemplate>
                 </Setter.Value>
@@ -397,13 +610,14 @@
 
         <Style x:Key="GlowSlider" TargetType="Slider">
             <Setter Property="Height" Value="22"/>
+            <Setter Property="Foreground" Value="{DynamicResource SliderFillGradient}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent">
                             <Border Height="7" CornerRadius="3.5" VerticalAlignment="Center"
-                                    Background="{DynamicResource ThemeHover}" BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1"/>
+                                    Background="{DynamicResource SliderTrack}" BorderBrush="{DynamicResource CompactFrame}" BorderThickness="1"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge"/>
@@ -539,11 +753,45 @@
             </Setter>
         </Style>
 
+        <!-- ================= scrollbar ================= -->
+        <!-- the preset list carries as many rows as the user saves, so it does scroll, but no bar
+             is drawn: the track and grip stay transparent and the bar has zero width, so the rows
+             never shift sideways when the list grows past the card. Wheel, keyboard and drag on
+             the rows still scroll it. -->
+        <Style x:Key="SlimBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False"
+                                                  Opacity="0" IsTabStop="False"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Opacity="0"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False"
+                                                  Opacity="0" IsTabStop="False"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ================= preset list ================= -->
         <Style x:Key="PresetItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource ThemePale}"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-            <Setter Property="Padding" Value="16,10"/>
+            <!-- one column, tight rows: 51 px rather than 62, so the seven built-ins leave room
+                 for several saved presets before the list starts to scroll -->
+            <Setter Property="Padding" Value="14,6"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
@@ -587,11 +835,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBox">
-                        <!-- no bar: the wheel still scrolls, but the list reads as one card
-                             instead of carrying a default system scrollbar down its edge -->
+                        <!-- the list has no fixed length: saved presets push the rows past the
+                             card and the list scrolls, with no visible bar -->
                         <ScrollViewer Focusable="False" Padding="0"
-                                      VerticalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimBar}"/>
+                            </ScrollViewer.Resources>
                             <ItemsPresenter/>
                         </ScrollViewer>
                     </ControlTemplate>

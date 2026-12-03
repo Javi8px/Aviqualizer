@@ -12,7 +12,13 @@ namespace Aviqualizer.Audio
         private readonly double[] _im = new double[FftSize];
         private readonly double[] _window = new double[FftSize];
         private readonly float[] _mono = new float[FftSize];
+        // the same window kept per channel, so the full-screen view can show a left and a
+        // right ladder side by side
+        private readonly float[] _monoL = new float[FftSize];
+        private readonly float[] _monoR = new float[FftSize];
         private readonly float[] _bars = new float[BarCount];
+        private readonly float[] _barsL = new float[BarCount];
+        private readonly float[] _barsR = new float[BarCount];
         private readonly int[] _barLo = new int[BarCount];
         private readonly int[] _barHi = new int[BarCount];
 
@@ -57,11 +63,16 @@ namespace Aviqualizer.Audio
                 sumRight += right * right;
 
                 float m = channels > 1 ? (left + right) * 0.5f : left;
-                _mono[_fill++] = m;
+                _mono[_fill] = m;
+                _monoL[_fill] = left;
+                _monoR[_fill] = channels > 1 ? right : left;
+                _fill++;
                 if (_fill == FftSize)
                 {
                     _fill = 0;
-                    Compute();
+                    Compute(_mono, _bars);
+                    Compute(_monoL, _barsL);
+                    Compute(_monoR, _barsR);
                 }
             }
 
@@ -89,11 +100,27 @@ namespace Aviqualizer.Audio
             return copy;
         }
 
-        private void Compute()
+        /// <summary>The left channel on its own, for the full-screen stereo ladder.</summary>
+        public float[] SnapshotLeft()
+        {
+            var copy = new float[BarCount];
+            Array.Copy(_barsL, copy, BarCount);
+            return copy;
+        }
+
+        /// <summary>The right channel on its own, for the full-screen stereo ladder.</summary>
+        public float[] SnapshotRight()
+        {
+            var copy = new float[BarCount];
+            Array.Copy(_barsR, copy, BarCount);
+            return copy;
+        }
+
+        private void Compute(float[] source, float[] target)
         {
             for (int i = 0; i < FftSize; i++)
             {
-                _re[i] = _mono[i] * _window[i];
+                _re[i] = source[i] * _window[i];
                 _im[i] = 0;
             }
 
@@ -112,8 +139,8 @@ namespace Aviqualizer.Audio
                 double v = Math.Clamp((db + 68) / 68, 0, 1);
                 v = Math.Sqrt(v);
 
-                float smooth = _bars[bar] * 0.5f + (float)v * 0.5f;
-                _bars[bar] = smooth;
+                float smooth = target[bar] * 0.5f + (float)v * 0.5f;
+                target[bar] = smooth;
             }
         }
 

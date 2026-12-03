@@ -5,21 +5,27 @@ using System.Windows.Media;
 namespace Aviqualizer.Controls
 {
     /// <summary>
-    /// Two long horizontal bars, one per channel, that replace the bar spectrum on the
-    /// Equalizer page. Each bar fills from the left with the slider gradient, a bright
-    /// leading cap and a peak tick that sinks back slowly.
+    /// Two horizontal LED ladders, one per channel, built like the Equalizer page's bars:
+    /// chunky rounded segments in three bands, lit from the left up to the level and dim
+    /// past it, with one bright segment marking the peak.
     /// </summary>
     public sealed class StereoMeterView : FrameworkElement
     {
+        // retro splits the run 70 / 20 / 10: green to 70 %, yellow to 90 %, red for the last 10 %
+        private const double LowTop = 0.70;   // the quiet band ends here, as a fraction of the run
+        private const double HighTop = 0.90;  // and the middle band ends here
+
         private float _left, _right;
         private double _peakLeft, _peakRight;
 
-        private static LinearGradientBrush FillBrush;
-        private static Brush TrackBrush;
-        private static Pen TrackPen;
-        private static Brush GlowBrush;
-        private static Brush CapBrush;
-        private static Brush PeakBrush;
+        // [band] — band 0 is the quiet end, band 2 the loud end
+        private static readonly SolidColorBrush[] Lit = new SolidColorBrush[3];
+
+        // the unlit tail: one dim colour in the hue themes, but retro keeps the ladder's own
+        // three dims so the green / yellow / red zones stay visible on a quiet bar
+        private static readonly SolidColorBrush[] Dim = new SolidColorBrush[3];
+        private static SolidColorBrush Tail;
+        private static bool BandedTail;
 
         private static event EventHandler PaletteChanged;
 
@@ -35,22 +41,29 @@ namespace Aviqualizer.Controls
 
         private static void RebuildBrushes()
         {
-            var fill = new LinearGradientBrush
+            if (Theme.IsRetro)
             {
-                StartPoint = new Point(0, 0.5),
-                EndPoint = new Point(1, 0.5)
-            };
-            fill.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0x8E, 0x2C, 0x04)), 0));
-            fill.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22)), 0.7));
-            fill.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0xC0, 0x78)), 1));
-            fill.Freeze();
-            FillBrush = fill;
+                // the reference clip's green / yellow / red ladder
+                Lit[0] = Frozen(Color.FromRgb(0x22, 0xD4, 0x0F));
+                Lit[1] = Frozen(Color.FromRgb(0xFF, 0xD4, 0x00));
+                Lit[2] = Frozen(Color.FromRgb(0xFF, 0x2A, 0x14));
 
-            TrackBrush = Frozen(Theme.Shift(Color.FromRgb(0x1A, 0x0C, 0x05)));
-            TrackPen = FrozenPen(Theme.Shift(Color.FromRgb(0x45, 0x2A, 0x13)), 1);
-            GlowBrush = Frozen(Theme.Shift(Color.FromArgb(0x30, 0xFF, 0x8A, 0x22)));
-            CapBrush = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xF3, 0xDC)));
-            PeakBrush = Frozen(Theme.Shift(Color.FromArgb(0xDD, 0xFF, 0xD9, 0xA0)));
+                Dim[0] = Frozen(Color.FromRgb(0x0A, 0x2E, 0x06));
+                Dim[1] = Frozen(Color.FromRgb(0x3C, 0x32, 0x00));
+                Dim[2] = Frozen(Color.FromRgb(0x3C, 0x1A, 0x00));
+
+                Tail = Frozen(Color.FromRgb(0x0A, 0x2E, 0x06));
+                BandedTail = true;
+                return;
+            }
+
+            // theme palette, the same three bands the visualiser uses
+            Lit[0] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22)));
+            Lit[1] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)));
+            Lit[2] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xF6, 0xEA)));
+
+            Tail = Frozen(Theme.Shift(Color.FromRgb(0x3A, 0x1B, 0x06)));
+            BandedTail = false;
         }
 
         public StereoMeterView()
@@ -75,55 +88,68 @@ namespace Aviqualizer.Controls
         {
             double w = ActualWidth;
             double h = ActualHeight;
-            if (w < 40 || h < 16) return;
 
-            double barHeight = Math.Clamp(h * 0.30, 3, 26);
-            double gap = Math.Clamp(h * 0.18, 3, 22);
-            double radius = barHeight / 2;
-            double top = (h - (barHeight * 2 + gap)) / 2;
+            // the slim bar leaves this control under 20 px tall, so the floor stays low
+            if (w < 30 || h < 6) return;
 
-            DrawBar(dc, top, w, barHeight, radius, _left, _peakLeft);
-            DrawBar(dc, top + barHeight + gap, w, barHeight, radius, _right, _peakRight);
+            double gap = Math.Clamp(h * 0.16, 2, 6);
+            double barHeight = (h - gap) / 2;
+            if (barHeight < 2) return;
+
+            DrawLadder(dc, 0, w, barHeight, _left, _peakLeft);
+            DrawLadder(dc, barHeight + gap, w, barHeight, _right, _peakRight);
         }
 
-        private static void DrawBar(DrawingContext dc, double y, double w, double barHeight,
-            double radius, double level, double peak)
+        private static void DrawLadder(DrawingContext dc, double y, double w, double h,
+            double level, double peak)
         {
-            dc.DrawRoundedRectangle(TrackBrush, TrackPen, new Rect(0, y, w, barHeight), radius, radius);
+            // square segments: a block as tall as the row, on a slightly wider pitch
+            double gap = Math.Clamp(h * 0.30, 1.5, 3.0);
+            double pitch = h + gap;
+            double side = h;
 
-            double fillWidth = Math.Max(0, level * w);
-            if (fillWidth >= 4)
+            int steps = (int)Math.Floor((w + gap) / pitch);
+            if (steps < 4) return;
+
+            // the run is centred in whatever width the border leaves over
+            double offset = Math.Max(0, (w - (steps * pitch - gap)) / 2);
+
+            int lit = (int)Math.Round(Math.Clamp(level, 0, 1) * steps);
+            if (lit <= 0 && level > 0.01) lit = 1;
+
+            for (int s = 0; s < steps; s++)
             {
-                dc.DrawRoundedRectangle(GlowBrush, null,
-                    new Rect(0, y - 3, fillWidth, barHeight + 6), radius + 3, radius + 3);
-                dc.DrawRoundedRectangle(FillBrush, null,
-                    new Rect(0, y, fillWidth, barHeight), radius, radius);
+                int band = BandAt(s, steps);
+                Brush brush = s < lit
+                    ? Lit[band]
+                    : BandedTail ? Dim[band] : Tail;
 
-                double capWidth = Math.Min(3, fillWidth);
-                dc.DrawRoundedRectangle(CapBrush, null,
-                    new Rect(fillWidth - capWidth, y, capWidth, barHeight), radius, radius);
+                dc.DrawRectangle(brush, null,
+                    new Rect(offset + s * pitch, y, side, h));
             }
 
             if (peak > 0.02)
             {
-                double x = Math.Min(peak * w, w - 3);
-                dc.DrawRoundedRectangle(PeakBrush, null,
-                    new Rect(x, y - 2, 3, barHeight + 4), 1.5, 1.5);
+                // the falling-edge square keeps the colour of the stretch it sits in,
+                // so it stays green while the bar is green and only reddens in the red end
+                int at = Math.Min((int)Math.Round(peak * steps), steps - 1);
+                dc.DrawRectangle(Lit[BandAt(at, steps)], null,
+                    new Rect(offset + at * pitch, y, side, h));
             }
         }
 
-        private static Brush Frozen(Color c)
+        /// <summary>The quiet / middle / loud band that a segment belongs to.</summary>
+        private static int BandAt(int index, int steps)
+        {
+            double t = steps > 1 ? index / (double)(steps - 1) : 0;
+            return t < LowTop ? 0 : t < HighTop ? 1 : 2;
+        }
+
+        private static SolidColorBrush Frozen(Color c)
         {
             var brush = new SolidColorBrush(c);
             brush.Freeze();
             return brush;
-        }
-
-        private static Pen FrozenPen(Color c, double thickness)
-        {
-            var pen = new Pen(new SolidColorBrush(c), thickness);
-            pen.Freeze();
-            return pen;
         }
     }
 }

@@ -90,6 +90,43 @@ namespace Aviqualizer.Audio
             }
         }
 
+        /// <summary>
+        /// True when this render endpoint is a stereo virtual cable, i.e. a default
+        /// device change that keeps the audio inside the cable we capture.
+        /// </summary>
+        public bool IsCableRender(string deviceId)
+        {
+            if (string.IsNullOrEmpty(deviceId)) return false;
+
+            try
+            {
+                using MMDevice device = _enumerator.GetDevice(deviceId);
+                return device != null
+                    && VirtualCable.IsVirtual(device.FriendlyName)
+                    && !VirtualCable.IsWide(device.FriendlyName);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>The friendly name of a render endpoint, or null when it is gone.</summary>
+        public string GetRenderName(string deviceId)
+        {
+            if (string.IsNullOrEmpty(deviceId)) return null;
+
+            try
+            {
+                using MMDevice device = _enumerator.GetDevice(deviceId);
+                return device?.FriendlyName;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public bool Start(string targetDeviceId, out string error)
         {
             Stop();

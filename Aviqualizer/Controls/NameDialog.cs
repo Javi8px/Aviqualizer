@@ -5,12 +5,19 @@ using System.Windows.Media;
 
 namespace Aviqualizer.Controls
 {
-    /// <summary>Small dark modal used to name a saved preset.</summary>
+    /// <summary>
+    /// Small dark modal used to name a saved preset. Every colour comes from the active
+    /// palette: this used to carry the old ember values as literals, so it stayed brown while
+    /// the rest of the window followed the theme swatches.
+    /// </summary>
     public sealed class NameDialog : Window
     {
         private readonly TextBox _input = new();
 
         public string Value => _input.Text.Trim();
+
+        private static Brush Theme(string key)
+            => Application.Current?.TryFindResource(key) as Brush ?? Brushes.White;
 
         public NameDialog(string title, string initialText)
         {
@@ -22,14 +29,14 @@ namespace Aviqualizer.Controls
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ShowInTaskbar = false;
             FontFamily = UiFont.Family;
-            Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0xE7, 0xD8));
-            Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x0E, 0x07));
+            Foreground = Theme("ThemeTextBright");
+            Background = Theme("ThemePanel");
 
             var root = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x3C, 0x20)),
+                BorderBrush = Theme("ThemeLineStrong"),
                 BorderThickness = new Thickness(1),
-                Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x0E, 0x07)),
+                Background = Theme("ThemePanel"),
                 Padding = new Thickness(22, 18, 22, 18)
             };
             root.MouseLeftButtonDown += (_, __) => { if (Mouse.LeftButton == MouseButtonState.Pressed) DragMove(); };
@@ -41,14 +48,14 @@ namespace Aviqualizer.Controls
                 Text = title,
                 FontSize = 15,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0xEB, 0xDB))
+                Foreground = Theme("ThemeTextBright")
             });
 
             stack.Children.Add(new TextBlock
             {
                 Text = "Give this preset a name.",
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA9, 0x80, 0x5F)),
+                Foreground = Theme("ThemeTextSoft"),
                 Margin = new Thickness(0, 4, 0, 12)
             });
 
@@ -107,7 +114,8 @@ namespace Aviqualizer.Controls
         {
             if (string.IsNullOrWhiteSpace(Value))
             {
-                _input.BorderBrush = new SolidColorBrush(Color.FromRgb(0xC8, 0x3A, 0x12));
+                // a plain red, not the palette's accent: an empty name has to read as a refusal
+                _input.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD2, 0x4B, 0x3A));
                 _input.Focus();
                 return;
             }

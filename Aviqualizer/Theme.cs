@@ -44,6 +44,22 @@ namespace Aviqualizer
         public static bool IsRetro => Current.Key.Equals("retro", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
+        /// The three ladder colours, band 0 (quiet) to 2 (loud): the retro green / yellow / red, or
+        /// the hue theme's accent / pale accent / near-white. Shared by the meter and the volume fill.
+        /// </summary>
+        public static Color BandColor(int band)
+        {
+            if (IsRetro)
+                return band <= 0 ? RetroGreen : band == 1 ? RetroYellow : RetroRed;
+
+            Color reference = band <= 0
+                ? Color.FromRgb(0xFF, 0x8A, 0x22)
+                : band == 1 ? Color.FromRgb(0xFF, 0xC4, 0x6A) : Color.FromRgb(0xFF, 0xF6, 0xEA);
+
+            return Shift(reference);
+        }
+
+        /// <summary>
         /// The palette's take on an accent colour: normally a hue rotation of the orange
         /// reference, but the retro palette is flat, so its greens are the bar ladder's green.
         /// </summary>
@@ -86,6 +102,12 @@ namespace Aviqualizer
             return HslToRgb(h, s, l, orangeReference.A);
         }
 
+        /// <summary>Mixes a colour towards white, for hover and press tints of the theme accent.</summary>
+        private static Color Lighten(Color colour, double amount) => Color.FromRgb(
+            (byte)Math.Round(colour.R + (255 - colour.R) * amount),
+            (byte)Math.Round(colour.G + (255 - colour.G) * amount),
+            (byte)Math.Round(colour.B + (255 - colour.B) * amount));
+
         /// <summary>A brush of an exact colour — no palette rotation.</summary>
         private static SolidColorBrush Solid(Color colour)
         {
@@ -117,15 +139,21 @@ namespace Aviqualizer
                 resources["ThemeTextSoft"] = Brush(Color.FromRgb(0xE0, 0xAE, 0x86));
                 resources["ThemeLine"] = Brush(Color.FromRgb(0x2A, 0x14, 0x08));
                 resources["ThemeLineStrong"] = Brush(Color.FromRgb(0x4A, 0x2A, 0x13));
-                resources["ThemePanel"] = Brush(Color.FromRgb(0x07, 0x03, 0x02));
-                resources["ThemePanelSoft"] = Brush(Color.FromArgb(0xD9, 0x07, 0x03, 0x02));
+                // panel interiors are neutral black in every palette: hue-rotating a near-black
+                // still showed as a colour wash (dark green in Retro, dark blue in Blue), and the
+                // panels are meant to read as black behind the themed chrome
+                resources["ThemePanel"] = Solid(Color.FromRgb(0x00, 0x00, 0x00));
+                // the cards are a smoked sheet over the carbon weave, not a black fill: at 40 %
+                // opacity the texture reads through them and they stay a touch darker than the
+                // page, which is what keeps them from looking like holes cut in the backdrop
+                resources["ThemePanelSoft"] = Solid(Color.FromArgb(0x66, 0x00, 0x00, 0x00));
                 resources["ThemeHover"] = Brush(Color.FromRgb(0x1A, 0x0C, 0x05));
                 resources["ThemeAccentColor"] = Shift(Color.FromRgb(0xFF, 0x8A, 0x22));
 
                 if (IsRetro)
                 {
                     // the retro family is the spectrum ladder's three colours rather than one
-                    // hue: neon green chrome, amber highlights, olive-black panels
+                    // hue: neon green chrome, amber highlights, neutral black panels
                     // Solid(), not Brush(): these colours are already the retro ones and must not
                     // be hue-rotated again (that turned the accent blue)
                     resources["ThemeAccent"] = Solid(RetroRed);
@@ -135,15 +163,70 @@ namespace Aviqualizer
                     resources["ThemeTextSoft"] = Solid(Color.FromRgb(0xA6, 0xC7, 0x86));
                     resources["ThemeLine"] = Solid(Color.FromRgb(0x1B, 0x26, 0x10));
                     resources["ThemeLineStrong"] = Solid(Color.FromRgb(0x35, 0x46, 0x1E));
-                    resources["ThemePanel"] = Solid(Color.FromRgb(0x05, 0x0A, 0x02));
-                    resources["ThemePanelSoft"] = Solid(Color.FromArgb(0xD9, 0x05, 0x0A, 0x02));
                     resources["ThemeHover"] = Solid(Color.FromRgb(0x14, 0x20, 0x0B));
                     resources["ThemeAccentColor"] = RetroYellow;
                 }
 
+                // the slim bar's 1 px frame and the meter housing inside it are neutral in retro: the
+                // retro line colour is a dark green, which reads as a green outline around an
+                // otherwise black-and-red strip. Almost black, just enough to see the edge.
+                resources["CompactFrame"] = IsRetro
+                    ? (Brush)Solid(Color.FromRgb(0x14, 0x14, 0x14))
+                    : (Brush)resources["ThemeLine"];
+
+                // the empty half of a slider track is neutral in retro for the same reason as the frame:
+                // the retro hover colour is a dark green and read as a green bar behind the fill
+                resources["SliderTrack"] = IsRetro
+                    ? (Brush)Solid(Color.FromRgb(0x14, 0x14, 0x14))
+                    : (Brush)resources["ThemeHover"];
+
                 resources["EmberGradient"] = EmberGradient();
+
+                // the checked header tab is filled with its own colour instead of the ember
+                // gradient in retro — Equalizer green, Presets and Processing amber, Settings red —
+                // glow included, the way the slider fills are drawn. Every other palette points all
+                // three at the gradient, which is what those tabs have always shown.
+                var emberPill = (Brush)resources["EmberGradient"];
+                var accentColour = (Color)resources["ThemeAccentColor"];
+
+                resources["TabPillGreen"] = IsRetro ? (Brush)Solid(RetroGreen) : emberPill;
+                resources["TabPillYellow"] = IsRetro ? (Brush)Solid(RetroYellow) : emberPill;
+                resources["TabPillRed"] = IsRetro ? (Brush)Solid(RetroRed) : emberPill;
+                resources["TabPillGreenGlow"] = IsRetro ? RetroGreen : accentColour;
+                resources["TabPillYellowGlow"] = IsRetro ? RetroYellow : accentColour;
+                resources["TabPillRedGlow"] = IsRetro ? RetroRed : accentColour;
+
+                // the accent buttons wear the same pill: the palette's gradient and pale rim normally,
+                // the solid red of Retro's Settings tab there, because the gradient starts green and
+                // made every button in the app look green in that palette
+                resources["ButtonFill"] = IsRetro ? (Brush)Solid(RetroRed) : emberPill;
+                resources["ButtonGlowColor"] = IsRetro ? RetroRed : accentColour;
+                // the rim a button lights up with under the pointer: the palette's bright text colour
+                // normally, a lighter red in Retro — white looked foreign on the red pill
+                resources["ButtonHoverEdge"] = IsRetro
+                    ? (Brush)Solid(Color.FromRgb(0xFF, 0x7A, 0x55))
+                    : (Brush)resources["ThemeTextBright"];
+                // outlined buttons keep a dark rim in the palette's own hue; retro's is red, not the
+                // dark green it used to draw around them
+                resources["GhostButtonEdge"] = IsRetro
+                    ? (Brush)Solid(Color.FromRgb(0x4A, 0x16, 0x10))
+                    : (Brush)resources["ThemeLineStrong"];
+
+                // the tabs' hover outline follows the same rule: the tab's own colour in retro,
+                // the palette accent (a solid colour, as before) everywhere else
+                resources["TabEdgeGreen"] = IsRetro ? (Brush)Solid(RetroGreen) : (Brush)resources["ThemeAccent"];
+                resources["TabEdgeYellow"] = IsRetro ? (Brush)Solid(RetroYellow) : (Brush)resources["ThemeAccent"];
+                resources["TabEdgeRed"] = IsRetro ? (Brush)Solid(RetroRed) : (Brush)resources["ThemeAccent"];
+
+                // the transport symbols are painted in ThemeAccent, so their hover and press states are
+                // tints of that same colour: a red theme lights up red, never another hue
+                Color symbol = IsRetro ? RetroRed : Shift(Color.FromRgb(0xFF, 0x8A, 0x22));
+                resources["ThemeAccentGlowColor"] = symbol;
+                resources["ThemeAccentHover"] = Solid(Lighten(symbol, 0.24));
+                resources["ThemeAccentPress"] = Solid(Lighten(symbol, 0.44));
+
                 resources["WordmarkBrush"] = WordmarkGradient();
-                resources["SliderFillGradient"] = SliderGradient();
+                resources["SliderFillGradient"] = IsRetro ? (Brush)Solid(RetroYellow) : (Brush)SliderGradient();
             }
 
             Version++;
@@ -199,6 +282,27 @@ namespace Aviqualizer
             return brush;
         }
 
+        /// <summary>
+        /// Retro wordmark: no ramp at all. The mask is 1720 px wide and the letters sit at
+        /// 3-1716, with the Q/U gap centred on 703 and the I/Z gap on 1236, so the word is
+        /// split into solid AVIQ green, UALI yellow and ZER red at those columns.
+        /// </summary>
+        private static LinearGradientBrush WordmarkSolid()
+        {
+            const double afterQ = 703.0 / 1720.0;
+            const double afterI = 1236.0 / 1720.0;
+
+            var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            brush.GradientStops.Add(new GradientStop(RetroGreen, 0));
+            brush.GradientStops.Add(new GradientStop(RetroGreen, afterQ));
+            brush.GradientStops.Add(new GradientStop(RetroYellow, afterQ));
+            brush.GradientStops.Add(new GradientStop(RetroYellow, afterI));
+            brush.GradientStops.Add(new GradientStop(RetroRed, afterI));
+            brush.GradientStops.Add(new GradientStop(RetroRed, 1));
+            brush.Freeze();
+            return brush;
+        }
+
         /// <summary>Left-to-right gradient for a slider's filled track.</summary>
         public static LinearGradientBrush SliderGradient()
         {
@@ -220,7 +324,7 @@ namespace Aviqualizer
         /// <summary>Slightly warmer fill used behind the header wordmark.</summary>
         public static LinearGradientBrush WordmarkGradient()
         {
-            if (IsRetro) return RetroGradient(new Point(0, 0), new Point(1, 0.2));
+            if (IsRetro) return WordmarkSolid();
 
             var brush = new LinearGradientBrush
             {

@@ -39,9 +39,9 @@ namespace Aviqualizer.Controls
         {
             LabelBrush = Frozen(Theme.Shift(Color.FromRgb(0xEA, 0xD6, 0xC4)));
             ValueBrush = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xBE, 0x76)));
-            // in retro the unfilled track is dark amber so it belongs with the yellow fill
+            // in retro the unfilled track is dark green so it belongs with the green fill
             DimBrush = Theme.IsRetro
-                ? Frozen(Color.FromRgb(0x3A, 0x31, 0x06))
+                ? Frozen(Color.FromRgb(0x0A, 0x2E, 0x06))
                 : Frozen(Theme.Shift(Color.FromRgb(0x2A, 0x18, 0x0F)));
             FillBrush = CreateFillBrush();
 
@@ -49,7 +49,7 @@ namespace Aviqualizer.Controls
             KnobFace = Vertical(Color.FromRgb(0x14, 0x14, 0x18), Color.FromRgb(0x00, 0x00, 0x00));
             KnobShadow = Frozen(Color.FromArgb(0xAA, 0x00, 0x00, 0x00));
             KnobRing = FrozenPen(Color.FromRgb(0x04, 0x04, 0x06), 1.6);
-            KnobGrip = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xE2, 0xA6), Theme.RetroRed), 1.4);
+            KnobGrip = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xE2, 0xA6), Theme.RetroGreen), 1.4);
         }
 
         private static readonly Typeface Face = new Typeface(UiFont.Family,
@@ -181,8 +181,8 @@ namespace Aviqualizer.Controls
 
         private static Brush CreateFillBrush()
         {
-            // flat retro amber, the ladder's middle colour, so these bars sit apart from the EQ's green
-            if (Theme.IsRetro) return Frozen(Theme.RetroYellow);
+            // flat retro green, matching the EQ's faders in that palette
+            if (Theme.IsRetro) return Frozen(Theme.RetroGreen);
 
             var brush = new LinearGradientBrush
             {

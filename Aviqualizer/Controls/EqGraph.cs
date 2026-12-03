@@ -9,36 +9,39 @@ namespace Aviqualizer.Controls
 {
     /// <summary>
     /// The equaliser, drawn as a bank of tall vertical faders in the theme colours:
-    /// an outlined capsule with a tick ruler, a hatched accent fill under a round
-    /// black grip knob, the gain above the knob and the frequency underneath.
-    /// The whole column is the drag target.
+    /// an outlined capsule filled full width with the accent under the round black
+    /// grip knob and with a dim, unlit version of it above, the gain above the knob
+    /// and the frequency underneath. The whole column is the drag target.
     /// </summary>
     public sealed class EqGraph : FrameworkElement
     {
         private const double PadLeft = 18;
         private const double PadRight = 18;
-        private const double PadTop = 36;
+        // the gain label sits just above the track top; anything more here is dead air at the
+        // top of the graph card, and the window is sized to the faders, so it is kept tight
+        private const double PadTop = 24;
         private const double PadBottom = 46;
         private const double MinDb = -12;
         private const double MaxDb = 12;
 
-        private static Brush LabelBrush;
-        private static Brush ValueBrush;
         private static Brush MutedBrush;
         private static Brush HoverColumn;
 
         private static Brush FaderTrack;
         private static Brush FaderChannel;
         private static Brush FaderFill;
+        private static Brush FaderFillDim;
         private static Brush KnobBrush;
         private static Brush KnobShadow;
+        private static Brush GainTextLit;
+        private static Brush[] FaderTone = Array.Empty<Brush>();
+        private static Brush GainTextDim;
+        private static Brush FaderTopShade;
 
         private static Pen FaderTrackPen;
-        private static Pen TickPen;
+        private static Pen FaderLip;
 
         private static Pen KnobRing;
-        private static Pen KnobGrip;
-        private static Pen KnobGripDim;
         private static Pen GridPen;
         private static Pen ZeroPen;
 
@@ -56,32 +59,69 @@ namespace Aviqualizer.Controls
 
         private static void RebuildBrushes()
         {
-            LabelBrush = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xD2, 0xA8)));
-            ValueBrush = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xF6, 0xE6)));
-            MutedBrush = Frozen(Theme.Shift(Color.FromRgb(0x8E, 0x6C, 0x55)));
-            HoverColumn = Frozen(Theme.Shift(Color.FromArgb(0x0C, 0xFF, 0x9A, 0x40)));
+            // the idle Hz labels follow the palette too: dim red in retro, warm grey elsewhere
+            MutedBrush = Theme.IsRetro
+                ? Frozen(Color.FromArgb(0xB0, Theme.RetroRed.R, Theme.RetroRed.G, Theme.RetroRed.B))
+                : Frozen(Theme.Shift(Color.FromRgb(0x8E, 0x6C, 0x55)));
+            HoverColumn = Frozen(Theme.IsRetro
+                ? Color.FromArgb(0x12, Theme.RetroRed.R, Theme.RetroRed.G, Theme.RetroRed.B)
+                : Theme.Shift(Color.FromArgb(0x12, 0xFF, 0x9A, 0x40)));
 
-            // the housing, ruler and knob stay neutral grey/black like the reference art
-            FaderTrack = Vertical(Color.FromRgb(0x18, 0x18, 0x1C), Color.FromRgb(0x08, 0x08, 0x0B));
+            // the housing and knob stay neutral grey/black like the reference art;
+            // the rim is black and the top of the inside darkens, so the capsule
+            // reads as a groove cut into the panel rather than a tube on it
+            FaderTrack = Vertical(Color.FromRgb(0x10, 0x10, 0x14), Color.FromRgb(0x05, 0x05, 0x07));
             FaderChannel = Frozen(Color.FromRgb(0x05, 0x05, 0x07));
             FaderFill = CreateFaderFill();
-            FaderTrackPen = FrozenPen(Color.FromRgb(0x05, 0x05, 0x08), 2);
+            // the unlit half is simply the dark channel: no tinted glow, so the column
+            // reads as switched off rather than a dim version of the theme colour
+            FaderFillDim = FaderChannel;
+            FaderTrackPen = FrozenPen(Color.FromRgb(0x00, 0x00, 0x00), 2.4);
 
-            TickPen = FrozenPen(Theme.Accent(Color.FromArgb(0xC8, 0xFF, 0x9A, 0x2E),
-                Color.FromArgb(0xC8, 0x22, 0xD4, 0x0F)), 1);
+            // a faint light edge around the whole housing, outside the black rim
+            FaderLip = FrozenPen(Color.FromArgb(0x26, 0xE4, 0xE4, 0xEC), 1);
+
+            FaderTopShade = Vertical(Color.FromArgb(0x66, 0x00, 0x00, 0x00), Color.FromArgb(0x00, 0x00, 0x00, 0x00));
 
             KnobBrush = Vertical(Color.FromRgb(0x14, 0x14, 0x18), Color.FromRgb(0x00, 0x00, 0x00));
             KnobShadow = Frozen(Color.FromArgb(0xAA, 0x00, 0x00, 0x00));
             KnobRing = FrozenPen(Color.FromRgb(0x04, 0x04, 0x06), 1.8);
-            KnobGrip = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xE2, 0xA6), Theme.RetroRed), 1.8);
-            KnobGripDim = FrozenPen(Theme.Accent(Color.FromArgb(0x99, 0xFF, 0xE2, 0xA6),
-                Color.FromArgb(0xB4, 0xFF, 0x2A, 0x14)), 1.8);
+
+            // the gain readout sits in the knob: dim when idle, the fill's own
+            // colour while the band is hovered or dragged
+            Color fillColour = Theme.IsRetro
+                ? Theme.RetroRed
+                : Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22));
+            GainTextLit = Frozen(fillColour);
+            GainTextDim = Frozen(Color.FromArgb(0x78, fillColour.R, fillColour.G, fillColour.B));
+
+            // three 1 px tone lines per side of the lit fill, dark at the rim and
+            // lighter inwards, so the column reads with depth in every palette
+            var toneBrushes = new Brush[3];
+            var shade = Color.FromRgb(
+                (byte)(fillColour.R * 0.22),
+                (byte)(fillColour.G * 0.22),
+                (byte)(fillColour.B * 0.22));
+            double[] mix = { 0.62, 0.42, 0.22 };
+            for (int i = 0; i < toneBrushes.Length; i++)
+            {
+                double t = mix[i];
+                toneBrushes[i] = Frozen(Color.FromRgb(
+                    (byte)Math.Round(fillColour.R + (shade.R - fillColour.R) * t),
+                    (byte)Math.Round(fillColour.G + (shade.G - fillColour.G) * t),
+                    (byte)Math.Round(fillColour.B + (shade.B - fillColour.B) * t)));
+            }
+            FaderTone = toneBrushes;
+
             GridPen = DashedPen(Theme.Shift(Color.FromArgb(0x2A, 0xFF, 0x9A, 0x50)), 1);
             ZeroPen = FrozenPen(Theme.Shift(Color.FromArgb(0x33, 0xFF, 0xC4, 0x80)), 1);
         }
 
         private static readonly Typeface Face = new Typeface(UiFont.Family,
             FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+
+        private static readonly Typeface GainFace = new Typeface(UiFont.Family,
+            FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         private int _dragIndex = -1;
         private int _hoverIndex = -1;
@@ -253,9 +293,13 @@ namespace Aviqualizer.Controls
 
             if (focus >= 0 && focus < Gains.Length)
             {
+                // a tight glow hugging the housing, not the whole band slot
                 double cx = XFor(focus);
-                dc.DrawRoundedRectangle(HoverColumn, null,
-                    new Rect(cx - slot / 2 + 1, top - 12, slot - 2, bottom - top + 32), 8, 8);
+                double trackWidth = Math.Clamp(slot * 0.22, 16, 28);
+                const double pad = 4;
+                double columnWidth = trackWidth + pad * 2;
+                dc.DrawRectangle(HoverColumn, null,
+                    new Rect(cx - columnWidth / 2, top - pad, columnWidth, bottom - top + pad * 2));
             }
 
             for (int i = 0; i < Gains.Length; i++)
@@ -263,17 +307,10 @@ namespace Aviqualizer.Controls
                 double x = XFor(i);
                 bool active = i == focus;
 
-                DrawFader(dc, x, slot, Gains[i], active, top, bottom);
-
-                double handleY = YFor(Gains[i]);
-                string gainText = FormatGain(Gains[i]);
-                var gt = new FormattedText(gainText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    Face, 12, active ? ValueBrush : LabelBrush, dpi);
-                double gy = Math.Max(0, handleY - 20 - gt.Height);
-                dc.DrawText(gt, new Point(x - gt.Width / 2, gy));
+                DrawFader(dc, x, slot, Gains[i], active, top, bottom, dpi);
 
                 var ft = new FormattedText(FormatFreq(AudioProcessor.BandFreqs[i]), CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, Face, 11, active ? ValueBrush : MutedBrush, dpi);
+                    FlowDirection.LeftToRight, Face, 11, active ? GainTextLit : MutedBrush, dpi);
                 dc.DrawText(ft, new Point(x - ft.Width / 2, h - 28));
             }
         }
@@ -293,19 +330,23 @@ namespace Aviqualizer.Controls
         }
 
         /// <summary>
-        /// A tall fader in the reference's style: an outlined capsule around a darker
-        /// channel, a fine tick ruler down one side, a diagonally hatched accent fill
-        /// from the foot to the knob, and a round black grip knob with three lines.
+        /// A tall fader in the reference's style: an outlined capsule whose inside is
+        /// one continuous full-width fill, lit from the foot to the knob and dim above
+        /// it, with a round black grip knob and three lines.
         /// </summary>
         private static void DrawFader(DrawingContext dc, double cx, double slot, double gain,
-            bool active, double top, double bottom)
+            bool active, double top, double bottom, double dpi)
         {
             double trackWidth = Math.Clamp(slot * 0.22, 16, 28);
             double trackX = cx - trackWidth / 2;
-            double radius = trackWidth * 0.32;
 
-            dc.DrawRoundedRectangle(FaderTrack, FaderTrackPen,
-                new Rect(trackX, top, trackWidth, bottom - top), radius, radius);
+            dc.DrawRectangle(FaderTrack, FaderTrackPen,
+                new Rect(trackX, top, trackWidth, bottom - top));
+
+            // faint light lip around the whole housing: the rim catching the room
+            // light, which seats the capsule in the panel
+            dc.DrawRectangle(null, FaderLip,
+                new Rect(trackX - 1, top - 1, trackWidth + 2, bottom - top + 2));
 
             const double inset = 2.5;
             double innerX = trackX + inset;
@@ -313,54 +354,79 @@ namespace Aviqualizer.Controls
             double innerTop = top + inset;
             double innerBottom = bottom - inset;
 
-            dc.DrawRoundedRectangle(FaderChannel, null,
-                new Rect(innerX, innerTop, innerWidth, innerBottom - innerTop), radius * 0.8, radius * 0.8);
+            dc.DrawRectangle(FaderChannel, null,
+                new Rect(innerX, innerTop, innerWidth, innerBottom - innerTop));
 
             double t = (gain - MinDb) / (MaxDb - MinDb);
             double handleY = innerBottom - t * (innerBottom - innerTop);
 
-            // the fill spans the whole inside of the capsule, right up to the outline
+            // The inside reads as one capsule: the unlit part above the knob is the
+            // same full-width rounded fill as the lit part, just in a dim shade, so
+            // dragging only moves the boundary between the two.
             double fillWidth = trackWidth - 2.4;
             double fillX = trackX + 1.2;
-            double fillTop = Math.Min(handleY, innerBottom - 3);
+            var inside = new Rect(fillX, innerTop, fillWidth, innerBottom - innerTop);
 
-            // fine tick ruler down the right of the channel, under the fill from the knob down
-            double tickLeft = innerX + innerWidth * 0.58;
-            double tickRight = innerX + innerWidth - 2;
-            if (tickRight > tickLeft + 1)
+            dc.PushClip(new RectangleGeometry(inside));
+            dc.DrawRectangle(FaderFillDim, null, inside);
+
+            // runs up under the knob so its straight top edge is hidden by the grip
+            double litTop = handleY - 10;
+            if (innerBottom - litTop > 1)
             {
-                for (double y = innerTop + 5; y < innerBottom - 4; y += 2.6)
-                    dc.DrawLine(TickPen, new Point(tickLeft, y), new Point(tickRight, y));
+                dc.DrawRectangle(FaderFill, null,
+                    new Rect(fillX, litTop, fillWidth, innerBottom - litTop));
+
+                if (FaderTone.Length > 0 && fillWidth > 9)
+                {
+                    var guide = new GuidelineSet();
+                    for (int i = 0; i < FaderTone.Length; i++)
+                    {
+                        // the edge columns themselves carry the darkest tone, then it
+                        // lightens inwards, so no bright sliver sits outside the lines
+                        double l = fillX + i;
+                        double r = fillX + fillWidth - 1 - i;
+                        guide.GuidelinesX.Add(l);
+                        guide.GuidelinesX.Add(l + 1);
+                        guide.GuidelinesX.Add(r);
+                        guide.GuidelinesX.Add(r + 1);
+                    }
+
+                    dc.PushGuidelineSet(guide);
+                    for (int i = 0; i < FaderTone.Length; i++)
+                    {
+                        double l = fillX + i;
+                        double r = fillX + fillWidth - 1 - i;
+                        dc.DrawRectangle(FaderTone[i], null, new Rect(l, litTop, 1, innerBottom - litTop));
+                        dc.DrawRectangle(FaderTone[i], null, new Rect(r, litTop, 1, innerBottom - litTop));
+                    }
+                    dc.Pop();
+                }
             }
 
-            if (innerBottom - fillTop > 2)
-            {
-                // runs up under the knob so its rounded top is hidden by the grip
-                double extend = fillTop - 10;
-                var area = new Rect(fillX, extend, fillWidth, innerBottom - extend);
-                dc.PushClip(new RectangleGeometry(area, radius, radius));
-                dc.DrawRectangle(FaderFill, null, area);
-                dc.Pop();
-            }
+            // soft shadow under the top lip: the inside sits below the surface
+            dc.DrawRectangle(FaderTopShade, null,
+                new Rect(fillX, innerTop, fillWidth, Math.Min(22, innerBottom - innerTop)));
+            dc.Pop();
 
             double knobRadius = trackWidth * 0.62 + 2.5;
             dc.DrawEllipse(KnobShadow, null, new Point(cx + 1, handleY + 2.5), knobRadius, knobRadius);
             dc.DrawEllipse(KnobBrush, KnobRing, new Point(cx, handleY), knobRadius, knobRadius);
 
-            double gripHalf = knobRadius * 0.44;
-            Pen grip = active ? KnobGrip : KnobGripDim;
-            for (int line = -1; line <= 1; line++)
-                dc.DrawLine(grip,
-                    new Point(cx - gripHalf, handleY + line * 3.1),
-                    new Point(cx + gripHalf, handleY + line * 3.1));
+            // the gain lives in the knob; three characters shrink a little to fit
+            string gainText = FormatGain(gain);
+            double size = Math.Clamp(knobRadius * 0.68 - (gainText.Length - 2) * 0.9, 7.5, 11.5);
+            var gt = new FormattedText(gainText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                GainFace, size, active ? GainTextLit : GainTextDim, dpi);
+            dc.DrawText(gt, new Point(cx - gt.Width / 2, handleY - gt.Height / 2));
         }
 
         // ---------- brushes ----------
 
         private static Brush CreateFaderFill()
         {
-            // the retro fill is the bar ladder's flat green, not a shaded gradient
-            if (Theme.IsRetro) return Frozen(Theme.RetroGreen);
+            // the retro fill is a flat colour from the ladder palette, not a shaded gradient
+            if (Theme.IsRetro) return Frozen(Theme.RetroRed);
 
             var brush = new LinearGradientBrush
             {

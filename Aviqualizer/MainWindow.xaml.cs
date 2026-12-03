@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -47,6 +48,24 @@ namespace Aviqualizer
         private bool _readingTrack;
         private byte[] _artBytes;
 
+        // lyrics: LRCLIB timings for the current track, folded out of the now playing bar
+        private bool _lyricsOpen;
+        private bool _lyricsWanted;        // the panel has been opened once this session
+
+        // The sung line is picked from the track's own clock a few times a second, which is
+        // all the timing needs. A CompositionTarget.Rendering hook would keep the UI thread's
+        // frame loop turning every frame the panel was open, and the spectrum — driven by a
+        // plain 40 ms timer — came out jerky behind it.
+        private readonly DispatcherTimer _lyricTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
+        private int _lyricsAnimation;
+        private string _lyricsKey = string.Empty;
+        private LyricSheet _sheet;
+        private readonly List<TextBlock> _lyricLines = new();
+        private int _lyricIndex = -99;
+        private double _lyricsViewport = -1;
+        private string _trackTitle = string.Empty;
+        private string _trackArtist = string.Empty;
+
         // the position/time line ticks locally between media polls
         private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
         // a player can keep reporting the old state for a while after a click; hold our intent
@@ -55,9 +74,14 @@ namespace Aviqualizer
 
         private TimeSpan _trackStart;
         private TimeSpan _trackDuration;
-        private DateTime _trackStamp;
+        private readonly Stopwatch _trackWatch = new();
         private bool _trackPlaying;
         private string _trackKey = string.Empty;
+
+        // the raw playhead as the player last reported it, and whether we have one yet:
+        // a repeated value carries no information and must not move the clock
+        private TimeSpan _lastRawPosition;
+        private bool _hasRawPosition;
 
         // one-off messages (routing changed, cable missing …) that should not stick
         private DateTime _statusUntil;
@@ -80,6 +104,19 @@ namespace Aviqualizer
         private string _lastDefaultId;
         private string _pendingTargetId;
 
+        // the visualiser can take over the lower half of the Equalizer page
+        private bool _spectrumExpanded;
+        private int _spectrumAnimation;
+        // …and the whole screen, in its own window, from a right-click
+        private FullSpectrumWindow _fullSpectrum;
+        // the lyrics panel was out when the visualiser grew: put it back when it shrinks
+        private bool _lyricsBeforeSpectrum;
+        // lyrics were asked for while the visualiser was full: shrink it, then open the panel
+        private bool _lyricsAfterSpectrum;
+
+        // the Effects card's help sheet, slid in over the sliders from its left edge
+        private bool _effectsHelpOpen;
+
         // closing hides to the notification area so the equaliser keeps running
         private TrayIcon _tray;
         private bool _exiting;
@@ -89,7 +126,7 @@ namespace Aviqualizer
         private bool _compact;
         private Rect _expandedBounds;
         private bool _expandedTopmost;
-        private const double CompactHeight = 32;
+        private const double CompactHeight = 23;
         private IntPtr _hwnd;
 
         public MainWindow()
@@ -121,11 +158,15 @@ namespace Aviqualizer
             FilterQSlider.Value = 1;
             BalanceSlider.Value = 0;
             StartWithWindowsCheck.IsChecked = StartsWithWindows();
+            MetalFrameCheck.IsChecked = _settings.MetalFrame;
             _suppress = false;
+            ApplyFrame();
 
             // the bar's slider follows the Windows volume, not master gain
             SyncCompactVolume(_engine.GetVolume() * 100.0);
             _syncingVolume = false;   // set true above the constructor, see the field
+
+            UpdateVolumeColour();
 
             Spectrum.Retro = Theme.IsRetro;
             PowerToggle.IsOn = _settings.Enabled;
@@ -134,7 +175,10 @@ namespace Aviqualizer
             _timer.Tick += OnTick;
             _nowTimer.Tick += async (_, __) => await RefreshNowPlaying();
             _clockTimer.Tick += (_, __) => UpdateTime();
+            _lyricTimer.Tick += (_, __) => Lyrics_Tick();
+            PreviewKeyDown += MainWindow_PreviewKeyDown;
             Loaded += OnLoaded;
+
             Closing += OnClosing;
             Closed += (_, __) =>
             {
@@ -143,6 +187,8 @@ namespace Aviqualizer
                     _customSave.Stop();
                     SaveUserPresets();
                 }
+
+                _lyricTimer.Stop();
 
                 _tray?.Dispose();
                 RestoreDefaultDevice();
@@ -156,6 +202,7 @@ namespace Aviqualizer
                 ApplyThemeIcon();
                 // the ladder colours belong to the Retro palette now, not to a separate toggle
                 Spectrum.Retro = Theme.IsRetro;
+                UpdateVolumeColour();
             };
             ApplyThemeIcon();
 
@@ -223,6 +270,79 @@ namespace Aviqualizer
             if (ThemeHint != null) ThemeHint.Text = "Active theme: " + Theme.Current.Name;
         }
 
+        /// <summary>
+        /// The window's outline. The metal bezel is the default; the Settings switch takes it off
+        /// completely - bare backdrop to the window edge, no outline at all - which is the one-click
+        /// way to undo it, and the chips under it pick the metal.
+        /// </summary>
+        private void ApplyFrame()
+        {
+            if (FullLayout == null) return;
+
+            bool metal = _settings.MetalFrame;
+
+            // off used to fall back to a 1 px ThemeLine hairline, which is palette-tinted and read as a
+            // green rounded line in the Green theme (pink in Pink, blue in Blue...). The frame-off
+            // window is now borderless: the backdrop runs straight to the edge and DWM rounds the
+            // corners, so no coloured line is left anywhere.
+            //
+            // The bezel has no margin either (FullLayout and CornerLip are Margin="0" in the XAML):
+            // it used to stop 1 px short of the window edge, and that sliver showed as an outline
+            // running outside the metal. It now covers the outermost pixel, so nothing is left
+            // between the band and the edge, and SetSystemBorder(false) drops the 1 px frame
+            // Windows 11 would otherwise paint on top of that pixel.
+            FullLayout.BorderBrush = metal
+                ? (Brush)Application.Current.Resources["Bezel" + BezelMetal + "Rim"]
+                : Brushes.Transparent;
+            FullLayout.BorderThickness = new Thickness(metal ? 3 : 0);
+            FullLayout.CornerRadius = new CornerRadius(metal ? 14 : 0);
+            Brush corner = (Brush)Application.Current.Resources["Bezel" + BezelMetal + "Corner"];
+            foreach (Border arc in new[] { CornerArcTL, CornerArcTR, CornerArcBL, CornerArcBR })
+                arc.BorderBrush = corner;
+            FrameEdge.Visibility = metal ? Visibility.Visible : Visibility.Collapsed;
+            CornerLip.Visibility = metal ? Visibility.Visible : Visibility.Collapsed;
+            UpdateBezelSelection();
+        }
+
+        /// <summary>The saved bezel metal, as the stem of its brush names: Silver, Gold or Black.</summary>
+        private string BezelMetal => (_settings.Bezel ?? "").ToLowerInvariant() switch
+        {
+            "gold" => "Gold",
+            "black" => "Black",
+            _ => "Silver"
+        };
+
+        private void BezelColour_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.Tag is not string key) return;
+
+            _settings.Bezel = key;
+            _settings.Save();
+            ApplyFrame();
+        }
+
+        /// <summary>Fills the chip of the metal in use, so the row doubles as the current reading.</summary>
+        private void UpdateBezelSelection()
+        {
+            if (BezelRow == null) return;
+
+            string active = (_settings.Bezel ?? "").ToLowerInvariant();
+            foreach (UIElement child in BezelRow.Children)
+            {
+                if (child is not Button button || button.Tag is not string key) continue;
+                button.Style = (Style)FindResource(key == active ? "AccentButton" : "GhostButton");
+            }
+        }
+
+        private void MetalFrame_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_suppress || FullLayout == null) return;
+
+            _settings.MetalFrame = MetalFrameCheck.IsChecked == true;
+            _settings.Save();
+            ApplyFrame();
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e) => Startup();
 
         /// <summary>
@@ -254,6 +374,10 @@ namespace Aviqualizer
             _nowTimer.Start();
             _clockTimer.Start();
             _ = RefreshNowPlaying();
+
+            // the slim bar comes back where it was left, not back in the header centre
+            if (_settings.Compact)
+                Dispatcher.BeginInvoke(new Action(() => SetCompact(true)), DispatcherPriority.Loaded);
         }
 
         /// <summary>
@@ -384,7 +508,9 @@ namespace Aviqualizer
             }
             else
             {
-                _timer.Stop();
+                // keep watching the default device, so a device switch in Windows
+                // can bring the engine back without touching the app
+                _timer.Start();
                 ShowStatus("Could not start audio: " + error);
                 SettingsDeviceText.Text = "Audio engine stopped: " + error;
             }
@@ -408,6 +534,8 @@ namespace Aviqualizer
 
             PresetCombo.SelectedItem = selected ?? (_presets.Count > 0 ? _presets[0] : null);
             PresetList.SelectedItem = PresetCombo.SelectedItem;
+            // a preset saved at the end of the list would otherwise sit below the fold
+            if (PresetList.SelectedItem != null) PresetList.ScrollIntoView(PresetList.SelectedItem);
 
             _suppress = previous;
         }
@@ -545,6 +673,7 @@ namespace Aviqualizer
             {
                 float[] bars = spectrum.Snapshot();
                 Spectrum?.SetBars(bars);
+                _fullSpectrum?.SetStereo(spectrum.SnapshotLeft(), spectrum.SnapshotRight());
                 CompactMeter?.SetLevels(spectrum.LevelLeft, spectrum.LevelRight);
             }
 
@@ -568,10 +697,50 @@ namespace Aviqualizer
                 if (!string.IsNullOrEmpty(current) && !string.IsNullOrEmpty(_lastDefaultId)
                     && current != _lastDefaultId)
                 {
-                    _pendingTargetId = null;
-                    RefreshDevices();
+                    FollowDefaultDevice(current);
                 }
             }
+        }
+
+        /// <summary>
+        /// Follows a default-device change made in Windows. When the cable comes
+        /// back, routing can resume. When Windows leaves the cable for a physical
+        /// device, restarting would make the engine capture the very device it
+        /// renders to and be refused, so the running cable loopback is kept and
+        /// picking the cable again resumes without a restart.
+        /// </summary>
+        private void FollowDefaultDevice(string id)
+        {
+            _lastDefaultId = id;
+
+            if (_engine.IsCableRender(id))
+            {
+                string target = null;
+                if (DeviceCombo.SelectedItem is DeviceItem selected && !VirtualCable.IsVirtual(selected.Name))
+                    target = selected.Id;
+
+                _pendingTargetId = _routing ? _physicalDefaultId : target;
+                RefreshDevices();
+
+                if (!_routing && _engine.IsRunning && _engine.IsVirtualRoute)
+                {
+                    AdoptExistingRouting();
+                    ShowStatus("System audio is routed through the cable again.");
+                }
+
+                return;
+            }
+
+            if (_routing && _engine.IsRunning && _engine.IsVirtualRoute)
+            {
+                ShowStatus("Windows is playing to \u201c"
+                    + (_engine.GetRenderName(id) ?? "another device")
+                    + "\u201d directly; pick the cable to route through the equaliser again.");
+                return;
+            }
+
+            _pendingTargetId = null;
+            RefreshDevices();
         }
 
         /// <summary>
@@ -655,6 +824,7 @@ namespace Aviqualizer
                 _trackKey = string.Empty;
                 NowTime.Text = string.Empty;
                 UpdateCompactTrack(null);
+                ResetLyrics();
                 return;
             }
 
@@ -665,23 +835,53 @@ namespace Aviqualizer
             // a click we just made wins over a stale playback status
             if (DateTime.UtcNow < _playIntentUntil) track.Playing = _playIntent;
 
-            // players report their position in coarse, sometimes stale steps; keep the
-            // local clock and only re-anchor when it is clearly off (seek/new track)
-            TimeSpan shown = _trackPlaying
-                ? _trackStart + (DateTime.UtcNow - _trackStamp)
-                : _trackStart;
+            // Players report their playhead in coarse steps, and some (browsers) freeze it
+            // outright while playing. Only a value that actually changed is news: re-anchor
+            // on that, and let the local clock run in between — a frozen playhead would
+            // otherwise drag the time back every few seconds and restart the lyrics.
+            TimeSpan shown = TrackPosition();
             string key = (track.Title ?? string.Empty) + "|" + (track.Artist ?? string.Empty)
                 + "|" + track.Duration.TotalSeconds;
+
+            bool fresh = !_hasRawPosition || track.Position != _lastRawPosition;
+            _lastRawPosition = track.Position;
+            _hasRawPosition = true;
+
+            bool playingChanged = _trackPlaying != track.Playing;
             bool jump = key != _trackKey
-                || Math.Abs((track.Position - shown).TotalSeconds) > 5;
+                || (fresh && Math.Abs((track.Position - shown).TotalSeconds) > 1.5);
+            bool changed = key != _trackKey;
+
+            if (playingChanged && !jump)
+            {
+                // freeze or resume the clock exactly where it stood
+                _trackStart = shown;
+                _trackWatch.Restart();
+            }
+
+            if (jump)
+            {
+                _trackStart = track.Position;
+                _trackWatch.Restart();
+            }
 
             _trackKey = key;
-            _trackStart = jump ? track.Position : shown;
-            _trackStamp = DateTime.UtcNow;
             _trackDuration = track.Duration;
             _trackPlaying = track.Playing;
             UpdateTime();
             UpdateCompactTrack(track);
+
+            if (changed)
+            {
+                _trackTitle = track.Title ?? string.Empty;
+                _trackArtist = track.Artist ?? string.Empty;
+                _lyricsKey = key;
+
+                if (_lyricsWanted)
+                    _ = LoadLyricsAsync(key, _trackTitle, _trackArtist, track.Duration);
+                else
+                    ClearLyrics();
+            }
 
             if (track.Art == null)
             {
@@ -720,7 +920,6 @@ namespace Aviqualizer
         private void UpdatePlayGlyph(bool playing)
         {
             CompactPlayIcon.Data = (Geometry)Application.Current.Resources[playing ? "IconPause" : "IconPlay"];
-            CompactPlayButton.ToolTip = playing ? "Pause" : "Play";
         }
 
         private bool SameArt(byte[] art)
@@ -759,13 +958,359 @@ namespace Aviqualizer
                 return;
             }
 
-            TimeSpan position = _trackStart;
-            if (_trackPlaying) position += DateTime.UtcNow - _trackStamp;
-            if (position < TimeSpan.Zero) position = TimeSpan.Zero;
-            if (position > _trackDuration) position = _trackDuration;
+            TimeSpan position = TrackPosition();
 
             NowTime.Text = $"{(int)position.TotalMinutes}:{position.Seconds:00}"
                 + $" / {(int)_trackDuration.TotalMinutes}:{_trackDuration.Seconds:00}";
+        }
+
+        // ---------- lyrics ----------
+
+        // roomy: the panel covers most of the page, so the reading line is set large — 22 px for
+        // the lines around it and 28 px for the sung one, on a 44 px pitch (the maths below uses
+        // the pitch, so every line has to be a fixed height)
+        private const double LyricLineHeight = 52;
+        private const double LyricFontNormal = 26;
+        private const double LyricFontCurrent = 33;
+
+        /// <summary>Clear space between the visualiser card and the top of the lyric panel.</summary>
+        private const double LyricPanelGap = 10;
+
+        /// <summary>
+        /// The clock the lyrics run on: the last position the player reported plus the time
+        /// since, measured on a Stopwatch. Players report their playhead in coarse steps and
+        /// some freeze it while playing, so this is the only thing that ticks smoothly.
+        /// </summary>
+        private TimeSpan TrackPosition()
+        {
+            TimeSpan position = _trackStart;
+            if (_trackPlaying) position += _trackWatch.Elapsed;
+            if (position < TimeSpan.Zero) position = TimeSpan.Zero;
+            if (_trackDuration > TimeSpan.Zero && position > _trackDuration) position = _trackDuration;
+            return position;
+        }
+
+        private void NowBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2) return;
+
+            SetLyricsOpen(!_lyricsOpen);
+            e.Handled = true;
+        }
+
+        /// <summary>The note-and-lines symbol at the end of the bar: opens and closes the panel.</summary>
+        private void LyricsToggle_Click(object sender, RoutedEventArgs e)
+            => SetLyricsOpen(!_lyricsOpen);
+
+        /// <summary>
+        /// Folds the lyric panel out of the now playing bar. It is an overlay: it grows up
+        /// over the effects column and the band curve, so the page underneath never moves
+        /// and the bar keeps its exact height and contents.
+        /// </summary>
+        private void SetLyricsOpen(bool open)
+        {
+            if (_lyricsOpen == open) return;
+
+            // the panel lives in the lower half of the page, which the grown visualiser is
+            // using: give that space back first, then fold the panel out at its normal height
+            if (open && _spectrumExpanded)
+            {
+                _lyricsAfterSpectrum = true;
+                SetSpectrumExpanded(false);
+                return;
+            }
+
+            _lyricsOpen = open;
+            int token = ++_lyricsAnimation;
+
+            // the panel's lower edge sits on the bar's top edge, so while it is out the bar
+            // squares off its own top: one card, no seam between them. The bar and the sheet
+            // carry no outline in either state (a 1 px border there took the palette's line
+            // colour and read as a stray line above the window's bottom corners).
+            NowBar.CornerRadius = open ? new CornerRadius(0, 0, 10, 10) : new CornerRadius(10);
+
+            if (open)
+            {
+                _lyricsWanted = true;
+                if (_sheet == null && _lyricsKey.Length > 0)
+                    _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
+
+                if (!_lyricTimer.IsEnabled) _lyricTimer.Start();
+            }
+
+            double full = Math.Max(220, BodyGrid.ActualHeight - NowBar.Height);
+            double target = full;
+
+            // on the Equalizer page the panel stops a small gap below the visualiser, so the
+            // spectrum card and the preset row stay in view above it
+            if (EqPage.Visibility == Visibility.Visible && !_spectrumExpanded && EqLower.ActualHeight > 240)
+                target = Math.Min(full, EqLower.ActualHeight + EqLower.Margin.Top
+                    + NowBar.Margin.Top - LyricPanelGap);
+
+            LyricsPanel.Visibility = Visibility.Visible;
+
+            // The panel is laid out once at its full height and then revealed by a clip that
+            // grows from the bottom, with the sheet sliding up behind it. Animating Height
+            // instead re-measures the panel (and re-lays out its 33 px lyric lines) on every
+            // frame, which is what made the open feel like it was stepping rather than gliding.
+            LyricsPanel.Height = target;
+            LyricsPanel.UpdateLayout();
+
+            double panelWidth = Math.Max(1, LyricsPanel.ActualWidth);
+            double from = open ? 0 : target;
+            double to = open ? target : 0;
+            // 360 ms in: the sheet is a big surface and the eye follows it, so the open is given
+            // a little more room than the close (which should get out of the way)
+            TimeSpan span = TimeSpan.FromMilliseconds(open ? 360 : 260);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
+
+            var clip = new RectangleGeometry(new Rect(0, target - from, panelWidth, from));
+            LyricsPanel.Clip = clip;
+
+            var grow = new RectAnimation
+            {
+                To = new Rect(0, target - to, panelWidth, to),
+                Duration = span,
+                EasingFunction = ease
+            };
+
+            var slide = new DoubleAnimation
+            {
+                From = target - from,
+                To = target - to,
+                Duration = span,
+                EasingFunction = ease
+            };
+
+            grow.Completed += (_, __) =>
+            {
+                if (token != _lyricsAnimation) return;
+
+                clip.BeginAnimation(RectangleGeometry.RectProperty, null);
+                LyricsPanel.Clip = null;          // so a resize while open is never cut off
+                LyricsSlide.BeginAnimation(TranslateTransform.YProperty, null);
+                LyricsSlide.Y = 0;
+                LyricsPanel.Height = target;
+                if (open) return;
+
+                LyricsPanel.Visibility = Visibility.Collapsed;
+                _lyricTimer.Stop();
+            };
+
+            clip.BeginAnimation(RectangleGeometry.RectProperty, grow);
+            LyricsSlide.BeginAnimation(TranslateTransform.YProperty, slide);
+
+            _lyricsViewport = -1;
+            RecentreLyrics(open);
+        }
+
+        private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!_lyricsOpen || e.Key != Key.Escape) return;
+
+            SetLyricsOpen(false);
+            e.Handled = true;
+        }
+
+        /// <summary>
+        /// Runs a few times a second while the panel is open: one binary search into the
+        /// line list, and the UI only changes when the sung line changes.
+        /// </summary>
+        private void Lyrics_Tick()
+        {
+            if (!_lyricsOpen) return;
+
+            if (Math.Abs(LyricsViewport.ActualHeight - _lyricsViewport) > 0.5)
+            {
+                _lyricsViewport = LyricsViewport.ActualHeight;
+                RecentreLyrics(false);
+            }
+
+            if (_sheet == null || _sheet.Lines.Count == 0) return;
+
+            int index = LyricIndexAt(TrackPosition());
+            if (index == _lyricIndex) return;
+
+            HighlightLyric(_lyricIndex, false);
+            _lyricIndex = index;
+            HighlightLyric(index, true);
+            RecentreLyrics(true);
+        }
+
+        private int LyricIndexAt(TimeSpan position)
+        {
+            List<LyricLine> lines = _sheet.Lines;
+            int low = 0, high = lines.Count - 1, found = -1;
+
+            while (low <= high)
+            {
+                int mid = (low + high) / 2;
+                if (lines[mid].Time <= position)
+                {
+                    found = mid;
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
+            }
+
+            return found;
+        }
+
+        private void HighlightLyric(int index, bool current)
+        {
+            if (index < 0 || index >= _lyricLines.Count) return;
+
+            TextBlock line = _lyricLines[index];
+            line.Foreground = current ? AccentText : MutedText;
+            line.FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal;
+            line.FontSize = current ? LyricFontCurrent : LyricFontNormal;
+            line.Opacity = current ? 1 : 0.55;
+        }
+
+        /// <summary>
+        /// Puts the sung line in the middle of the panel, neighbours above and below: the words
+        /// travel down past a fixed reading line, even at the start and end of the sheet.
+        /// </summary>
+        private void RecentreLyrics(bool animate)
+        {
+            double y = 0;
+            double viewport = LyricsViewport.ActualHeight;
+
+            if (_lyricLines.Count > 0)
+            {
+                int index = Math.Max(0, _lyricIndex);
+                y = viewport / 2 - (index * LyricLineHeight + LyricLineHeight / 2.0);
+            }
+            else if (LyricsStack.Children.Count > 0)
+            {
+                // one-off note (no lyrics, instrumental, looking): the stack sits at the
+                // canvas origin now, so the note is centred with the same shift
+                y = (viewport - LyricLineHeight) / 2;
+            }
+
+            if (!animate)
+            {
+                LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
+                LyricsShift.Y = y;
+                return;
+            }
+
+            var move = new DoubleAnimation
+            {
+                To = y,
+                Duration = TimeSpan.FromMilliseconds(320),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+
+            LyricsShift.BeginAnimation(TranslateTransform.YProperty, move);
+        }
+
+        private async Task LoadLyricsAsync(string key, string title, string artist, TimeSpan duration)
+        {
+            ClearLyrics();
+            _lyricsKey = key;
+
+            if (_lyricsOpen) ShowLyricsNote("Looking for lyrics…");
+
+            LyricSheet sheet = await Lyrics.FetchAsync(title, artist, duration);
+            if (key != _lyricsKey) return;    // the track moved on while we were asking
+
+            _sheet = sheet;
+
+            if (sheet.Lines.Count > 0)
+                BuildLyricLines(sheet);
+            else if (sheet.Instrumental)
+                ShowLyricsNote("Instrumental — nothing to show");
+            else
+                ShowLyricsNote("No synced lyrics for this track");
+        }
+
+        private void BuildLyricLines(LyricSheet sheet)
+        {
+            LyricsStack.Children.Clear();
+            _lyricLines.Clear();
+
+            foreach (LyricLine line in sheet.Lines)
+            {
+                var text = new TextBlock
+                {
+                    Text = line.Text,
+                    FontSize = LyricFontNormal,
+                    Height = LyricLineHeight,
+                    LineHeight = LyricLineHeight,
+                    Foreground = MutedText,
+                    Opacity = 0.55,
+                    TextAlignment = TextAlignment.Center,
+                    TextWrapping = TextWrapping.NoWrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+
+                LyricsStack.Children.Add(text);
+                _lyricLines.Add(text);
+            }
+
+            _lyricIndex = -99;
+            RecentreLyrics(false);
+            FadeLyricsIn();
+        }
+
+        /// <summary>
+        /// Crossfades whatever the sheet is showing. The lyrics arrive a moment after the panel
+        /// opens, and swapping "Looking for lyrics…" for the first lines with a hard cut was the
+        /// other thing that made the open feel like a jump rather than a glide.
+        /// </summary>
+        private void FadeLyricsIn()
+        {
+            var fade = new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(200),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            LyricsSheet.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+
+        /// <summary>One centred message instead of lines: no lyrics, or none yet.</summary>
+        private void ShowLyricsNote(string text)
+        {
+            _lyricIndex = -99;
+            _lyricLines.Clear();
+            LyricsStack.Children.Clear();
+            LyricsStack.Children.Add(new TextBlock
+            {
+                Text = text,
+                FontSize = LyricFontNormal,
+                Height = LyricLineHeight,
+                Foreground = MutedText,
+                TextAlignment = TextAlignment.Center
+            });
+
+            RecentreLyrics(false);
+            FadeLyricsIn();
+        }
+
+        private void ClearLyrics()
+        {
+            _sheet = null;
+            _lyricIndex = -99;
+            _lyricLines.Clear();
+            LyricsStack.Children.Clear();
+            LyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
+            LyricsShift.Y = 0;
+        }
+
+        private void ResetLyrics()
+        {
+            _trackTitle = string.Empty;
+            _trackArtist = string.Empty;
+            _lyricsKey = string.Empty;
+            _hasRawPosition = false;
+            ClearLyrics();
         }
 
         // ---------- ui events ----------
@@ -813,6 +1358,41 @@ namespace Aviqualizer
             PresetsPage.Visibility = radio == TabPresets ? Visibility.Visible : Visibility.Collapsed;
             EffectsPage.Visibility = radio == TabEffects ? Visibility.Visible : Visibility.Collapsed;
             SettingsPage.Visibility = radio == TabSettings ? Visibility.Visible : Visibility.Collapsed;
+
+            // the panel grows out of the now playing bar on the Equalizer page, so leaving that
+            // page folds it away rather than leaving it hanging over another tab
+            if (radio != TabEq) SetLyricsOpen(false);
+
+            // the notes have to be measured against a laid-out page, hence the deferred call
+            if (radio == TabEffects)
+            {
+                Dispatcher.BeginInvoke(new Action(AlignProcessingHelp), DispatcherPriority.Loaded);
+            }
+        }
+
+        /// <summary>
+        /// Lines the four processing notes up with their sliders: the first note starts level with
+        /// Volume leveling and the rows take the sliders' own pitch, so the two columns read across.
+        /// </summary>
+        private void AlignProcessingHelp()
+        {
+            var sliders = new[] { LevelingSlider, MasterGainSlider, FilterQSlider, BalanceSlider };
+            var rows = new[] { ProcessingHelpRow1, ProcessingHelpRow2, ProcessingHelpRow3, ProcessingHelpRow4 };
+
+            ProcessingHelpSpacer.Height = 0;
+            EffectsPage.UpdateLayout();
+
+            double firstTop = sliders[0].TransformToAncestor(EffectsPage).Transform(new Point(0, 0)).Y;
+            double pitch = sliders[1].TransformToAncestor(EffectsPage).Transform(new Point(0, 0)).Y - firstTop;
+
+            if (pitch > 0)
+            {
+                foreach (var row in rows) row.MinHeight = pitch;
+            }
+
+            double spacerTop = ProcessingHelpSpacer.TransformToAncestor(EffectsPage).Transform(new Point(0, 0)).Y;
+            double drop = firstTop - spacerTop;
+            if (drop > 0) ProcessingHelpSpacer.Height = drop;
         }
 
         private void Device_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -884,9 +1464,9 @@ namespace Aviqualizer
 
         private void CompactVolume_Changed(object sender, RoutedEventArgs e)
         {
-            if (CompactVolume != null) CompactVolume.ToolTip = VolumeText(CompactVolume.Value);
             if (_suppress || _syncingVolume) return;
 
+            UpdateVolumeColour();
             _engine.SetVolume((float)(CompactVolume.Value / 100.0));
         }
 
@@ -897,7 +1477,25 @@ namespace Aviqualizer
             _syncingVolume = true;
             CompactVolume.Value = Math.Clamp(percent, 0.0, 100.0);
             _syncingVolume = false;
-            CompactVolume.ToolTip = VolumeText(CompactVolume.Value);
+
+            UpdateVolumeColour();
+        }
+
+        /// <summary>
+        /// Colours the bar's volume fill by band, the whole bar at a time: green to 70 %, yellow from
+        /// 71 to 90 %, red past that — the same thresholds the ladder uses, but one flat colour so the
+        /// filled part never shows two.
+        /// </summary>
+        private void UpdateVolumeColour()
+        {
+            if (CompactVolume == null) return;
+
+            double level = CompactVolume.Value;
+            int band = level <= 70 ? 0 : level <= 90 ? 1 : 2;
+
+            var brush = new SolidColorBrush(Theme.BandColor(band));
+            brush.Freeze();
+            CompactVolume.Foreground = brush;
         }
 
         private static string VolumeText(double percent)
@@ -995,6 +1593,102 @@ namespace Aviqualizer
             PushTone();
             TouchCustom();
             ShowStatus("All bands and effects reset.");
+        }
+
+        /// <summary>
+        /// Slides the slider help over the band curve and back out again. The sheet sits in the
+        /// curve's column (which clips it) and starts off that column's left edge, so it reads as
+        /// a wide panel riding out from behind the effects card while the sliders stay put.
+        /// </summary>
+        private void EffectsInfo_Click(object sender, RoutedEventArgs e)
+        {
+            _effectsHelpOpen = !_effectsHelpOpen;
+
+            if (_effectsHelpOpen)
+            {
+                // square the card's right side so card and sheet read as one panel while open. The
+                // dropped right border would hand the content one extra pixel, so the right padding
+                // takes it back: the sliders and their values must not move when the sheet opens.
+                EffectsCard.CornerRadius = new CornerRadius(12, 0, 0, 12);
+                EffectsCard.BorderThickness = new Thickness(1, 1, 0, 1);
+                EffectsCard.Padding = new Thickness(16, 12, 17, 10);
+                EffectsCard.SetResourceReference(Border.BackgroundProperty, "ThemePanel");
+
+                EffectsHelpPanel.Visibility = Visibility.Visible;
+                EffectsHelpPanel.UpdateLayout();
+                AlignEffectsHelp();
+                EffectsHelpScroll.ScrollToTop();
+                EffectsHelpShift.X = -EffectsHelpPanel.ActualWidth;
+
+                EffectsHelpScroll.BeginAnimation(OpacityProperty, null);
+                EffectsHelpScroll.Opacity = 0;
+            }
+
+            var slide = new DoubleAnimation
+            {
+                To = _effectsHelpOpen ? 0 : -EffectsHelpPanel.ActualWidth,
+                Duration = TimeSpan.FromMilliseconds(_effectsHelpOpen ? 210 : 190),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+
+            // the words ride with the sheet, so while it is moving the clip slices letters off at
+            // its edge. Fade them in only after the panel has landed (and out before it leaves),
+            // so nothing is ever read half-cut.
+            var fade = new DoubleAnimation
+            {
+                To = _effectsHelpOpen ? 1 : 0,
+                BeginTime = TimeSpan.FromMilliseconds(_effectsHelpOpen ? 200 : 0),
+                Duration = TimeSpan.FromMilliseconds(_effectsHelpOpen ? 150 : 90),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            EffectsHelpScroll.BeginAnimation(OpacityProperty, fade);
+
+            bool closing = !_effectsHelpOpen;
+            slide.Completed += (_, __) =>
+            {
+                if (!closing || _effectsHelpOpen) return;
+
+                EffectsCard.CornerRadius = new CornerRadius(12);
+                EffectsCard.BorderThickness = new Thickness(1);
+                EffectsCard.Padding = new Thickness(16, 12, 16, 10);
+                EffectsCard.SetResourceReference(Border.BackgroundProperty, "ThemePanelSoft");
+
+                EffectsHelpPanel.Visibility = Visibility.Collapsed;
+                EffectsHelpShift.BeginAnimation(TranslateTransform.XProperty, null);
+                EffectsHelpShift.X = 0;
+                EffectsHelpScroll.BeginAnimation(OpacityProperty, null);
+                EffectsHelpScroll.Opacity = 1;
+            };
+
+            EffectsHelpShift.BeginAnimation(TranslateTransform.XProperty, slide);
+        }
+
+        /// <summary>
+        /// Puts each explanation on its slider's row: the first heading starts level with the
+        /// Clarity slider and the rows take the sliders' own pitch, so the two columns read across.
+        /// Measured at open time, so it holds whatever height the window has.
+        /// </summary>
+        private void AlignEffectsHelp()
+        {
+            var sliders = new[] { ClaritySlider, AmbienceSlider, SurroundSlider, DynamicSlider, BassSlider };
+            var rows = new[] { EffectsHelpRow1, EffectsHelpRow2, EffectsHelpRow3, EffectsHelpRow4, EffectsHelpRow5 };
+
+            EffectsHelpSpacer.Height = 0;
+            EffectsHelpPanel.UpdateLayout();
+
+            // both columns hang off EqLower; the sheet is not an ancestor of the sliders
+            double firstTop = sliders[0].TransformToAncestor(EqLower).Transform(new Point(0, 0)).Y;
+            double pitch = sliders[1].TransformToAncestor(EqLower).Transform(new Point(0, 0)).Y - firstTop;
+
+            if (pitch > 0)
+            {
+                foreach (var row in rows) row.MinHeight = pitch;
+            }
+
+            double spacerTop = EffectsHelpSpacer.TransformToAncestor(EqLower).Transform(new Point(0, 0)).Y;
+            double drop = firstTop - spacerTop;
+            if (drop > 0) EffectsHelpSpacer.Height = drop;
         }
 
         private void ResetEffects_Click(object sender, RoutedEventArgs e)
@@ -1262,6 +1956,131 @@ namespace Aviqualizer
                 "Audio routing", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
+        /// <summary>
+        /// Double-click the visualiser to spread it over the effects column and the
+        /// faders; double-click again to bring them back.
+        /// </summary>
+        private void SpectrumPanel_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2) return;
+
+            SetSpectrumExpanded(!_spectrumExpanded);
+            e.Handled = true;
+        }
+
+        /// <summary>
+        /// Right-click the visualiser for the full-screen spectrum: the bars across the top
+        /// half of the screen, mirrored and faded in the bottom half, with no stereo dots,
+        /// no labels and no unlit blocks.
+        /// </summary>
+        private void SpectrumPanel_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+
+            if (_fullSpectrum != null)
+            {
+                _fullSpectrum.Activate();
+                return;
+            }
+
+            var full = new FullSpectrumWindow(Spectrum.Retro);
+            full.Closed += (_, __) => _fullSpectrum = null;
+            _fullSpectrum = full;
+
+            // the first frame is drawn from the live bars, so the window opens already full
+            if (_engine.Spectrum != null)
+                full.SetStereo(_engine.Spectrum.SnapshotLeft(), _engine.Spectrum.SnapshotRight());
+
+            full.Show();
+            full.Activate();
+        }
+
+        private void SetSpectrumExpanded(bool expanded)
+        {
+            // the grown visualiser is the point of the gesture: fold the lyrics panel back
+            // into the bar first, so the spectrum takes the page instead of sitting behind it.
+            // Its state is remembered so the collapse can put the panel back out again.
+            if (expanded)
+            {
+                _lyricsBeforeSpectrum = _lyricsOpen;
+                _lyricsAfterSpectrum = false;
+                if (_lyricsOpen) SetLyricsOpen(false);
+            }
+
+            _spectrumExpanded = expanded;
+            int token = ++_spectrumAnimation;
+
+            // the frequency scale belongs to the spread view, where the faders and their
+            // labels are covered. It is dropped only once the card has folded back, so the
+            // bars do not jump while their ground is still the whole page.
+            if (expanded)
+            {
+                Spectrum.ShowAxis = true;
+            }
+
+            // The card spans both rows so it has room to grow, but its height keeps it
+            // inside the 112 px row until the animation runs. Growing the real height
+            // (instead of scaling) lets the bars re-render at the right block size.
+            double normal = Math.Max(20, EqVisualRow.Height.Value - SpectrumPanel.Margin.Top);
+            double top = SpectrumPanel.TranslatePoint(new Point(0, 0), EqPage).Y;
+            double full = Math.Max(normal, EqPage.ActualHeight - top);
+
+            Panel.SetZIndex(SpectrumPanel, 2);
+            EqLower.Visibility = Visibility.Visible;
+            EqLower.BeginAnimation(UIElement.OpacityProperty, null);
+            EqLower.Opacity = expanded ? 1 : 0;
+
+            var grow = new DoubleAnimation
+            {
+                To = expanded ? full : normal,
+                Duration = TimeSpan.FromMilliseconds(260),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+
+            var fade = new DoubleAnimation
+            {
+                To = expanded ? 0 : 1,
+                BeginTime = expanded ? TimeSpan.Zero : TimeSpan.FromMilliseconds(40),
+                Duration = TimeSpan.FromMilliseconds(expanded ? 180 : 220),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+
+            grow.Completed += (_, __) =>
+            {
+                if (token != _spectrumAnimation) return;
+
+                SpectrumPanel.BeginAnimation(FrameworkElement.HeightProperty, null);
+                SpectrumPanel.Height = expanded ? full : normal;
+
+                EqLower.BeginAnimation(UIElement.OpacityProperty, null);
+                EqLower.Opacity = 1;
+                EqLower.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
+
+                if (!expanded)
+                {
+                    Spectrum.ShowAxis = false;
+                }
+                Panel.SetZIndex(SpectrumPanel, expanded ? 2 : 0);
+
+                if (!expanded && (_lyricsBeforeSpectrum || _lyricsAfterSpectrum))
+                {
+                    // either the panel was out before the visualiser grew, or it was asked for
+                    // while the visualiser was full: it comes back once the effects column is
+                    // laid out again, because that height sizes the fold-out
+                    _lyricsBeforeSpectrum = false;
+                    _lyricsAfterSpectrum = false;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        UpdateLayout();
+                        SetLyricsOpen(true);
+                    }), DispatcherPriority.Loaded);
+                }
+            };
+
+            SpectrumPanel.BeginAnimation(FrameworkElement.HeightProperty, grow);
+            EqLower.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+
         private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
         // ---------- compact bar ----------
@@ -1287,23 +2106,45 @@ namespace Aviqualizer
 
                 _compact = true;
                 FullLayout.Visibility = Visibility.Collapsed;
+                CornerLip.Visibility = Visibility.Collapsed;
                 CompactLayout.Visibility = Visibility.Visible;
 
-                // a short taskbar-height strip, centred on the top edge
+                // a short taskbar-height strip: back to the spot it was left in, otherwise
+                // centred on the top edge the first time
                 Rect work = SystemParameters.WorkArea;
-                Width = Math.Min(_expandedBounds.Width, work.Width - 16);
+                // started straight into the tray, the window was never laid out, so fall back
+                // to the width the XAML asked for rather than collapsing to nothing
+                double expandedWidth = _expandedBounds.Width > 1 ? _expandedBounds.Width : Width;
+                if (expandedWidth < 1) expandedWidth = 1180;
+
+                // a little longer than the full window, so a long track title fits whole
+                Width = Math.Min(expandedWidth + 160, work.Width - 16);
                 Height = CompactHeight;
 
-                Left = work.Left + (work.Width - Width) / 2;
-                Top = work.Top;
+                if (_settings.CompactLeft is double savedLeft && _settings.CompactTop is double savedTop)
+                {
+                    Left = Math.Max(work.Left, Math.Min(savedLeft, work.Right - Width));
+                    Top = Math.Max(work.Top, Math.Min(savedTop, work.Bottom - CompactHeight));
+                }
+                else
+                {
+                    Left = work.Left + (work.Width - Width) / 2;
+                    Top = work.Top;
+                }
+
                 Topmost = true;
                 SetWindowRounding(false);
+                _settings.Compact = true;
+                RememberCompactSpot();
             }
             else
             {
                 _compact = false;
                 CompactLayout.Visibility = Visibility.Collapsed;
                 FullLayout.Visibility = Visibility.Visible;
+                CornerLip.Visibility = _settings.MetalFrame ? Visibility.Visible : Visibility.Collapsed;
+                _settings.Compact = false;
+                _settings.Save();
                 Topmost = _expandedTopmost;
                 SetWindowRounding(true);
 
@@ -1348,6 +2189,23 @@ namespace Aviqualizer
             Top = Top <= work.Top + 24
                 ? work.Top
                 : Math.Max(work.Top, Math.Min(Top, work.Bottom - ActualHeight));
+
+            RememberCompactSpot();
+        }
+
+        /// <summary>Remembers where the slim bar sits, so it reopens in the same place.</summary>
+        private void RememberCompactSpot()
+        {
+            if (!_compact) return;
+
+            // started straight into the tray the window was never laid out, so Left/Top are
+            // placeholders; writing them would clobber the spot the bar should come back to
+            if (!IsLoaded || ActualWidth <= 1) return;
+            if (double.IsNaN(Left) || double.IsNaN(Top)) return;
+
+            _settings.CompactLeft = Left;
+            _settings.CompactTop = Top;
+            _settings.Save();
         }
 
         // ---------- compact transport ----------
@@ -1394,6 +2252,11 @@ namespace Aviqualizer
 
         private void OnClosing(object sender, CancelEventArgs e)
         {
+            RememberCompactSpot();
+
+            // it is a separate top-level window: left open, the app would stay alive behind it
+            _fullSpectrum?.Close();
+
             if (_exiting || _tray == null || !_tray.IsAttached) return;
 
             e.Cancel = true;
@@ -1402,6 +2265,9 @@ namespace Aviqualizer
 
         private void HideToTray()
         {
+            // the full-screen view belongs to the window it was opened from
+            _fullSpectrum?.Close();
+
             // closes straight to the notification area, no balloon tip
             Hide();
         }
@@ -1433,6 +2299,7 @@ namespace Aviqualizer
             {
                 _hwnd = new WindowInteropHelper(this).Handle;
                 SetWindowRounding(true);
+                SetSystemBorder(false);
 
                 _tray = new TrayIcon();
                 _tray.OpenRequested += ShowFromTray;
@@ -1466,12 +2333,36 @@ namespace Aviqualizer
         }
 
         /// <summary>
+        /// Windows 11 draws its own one-pixel frame round every window, in the system border
+        /// colour. The app paints its outline itself (the metal bezel, or nothing), so that
+        /// frame only ever showed as a stray line in the outermost pixel - outside the bezel
+        /// band, which is why the bezel could not cover it. DWMWA_BORDER_COLOR = NONE turns it
+        /// off; older Windows ignores the attribute.
+        /// </summary>
+        private void SetSystemBorder(bool visible)
+        {
+            if (_hwnd == IntPtr.Zero) return;
+
+            try
+            {
+                int colour = visible ? 0 : unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_DEFAULT / _NONE
+                DwmSetWindowAttribute(_hwnd, 34, ref colour, sizeof(int));
+            }
+            catch
+            {
+                // older Windows: the system frame stays, the bezel still covers it
+            }
+        }
+
+        /// <summary>
         /// Tray and taskbar icons are drawn in the active colour, so they follow the
         /// theme swatches instead of staying orange.
         /// </summary>
         private void ApplyThemeIcon()
         {
-            BitmapSource windowIcon = AppIcon.CreateImageSource(32);
+            // the taskbar and title bar keep the original dark tile; the glass housing is an
+            // in-app treatment only, for the header and the compact bar
+            BitmapSource windowIcon = AppIcon.CreateImageSource(32, glass: false);
             if (windowIcon != null)
             {
                 Icon = windowIcon;
@@ -1483,7 +2374,7 @@ namespace Aviqualizer
             }
 
             if (_tray != null && _tray.IsAttached)
-                _tray.ApplyIcon(AppIcon.CreateHandle(16));
+                _tray.ApplyIcon(AppIcon.CreateHandle(16, glass: false));
         }
 
         private static Brush Frozen(byte r, byte g, byte b)

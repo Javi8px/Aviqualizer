@@ -46,9 +46,19 @@ namespace Aviqualizer.Controls
             face.Freeze();
             Face = face;
 
-            OffRing = FrozenPen(Color.FromRgb(0x32, 0x32, 0x38), 1.8);
-            OffRingHover = FrozenPen(Color.FromRgb(0x4A, 0x4A, 0x52), 1.8);
-            OffGlyph = FrozenPen(Color.FromRgb(0x4E, 0x4E, 0x56), 2);
+            // off is grey in the hue palettes, but the retro palette reads a red switch
+            if (Theme.IsRetro)
+            {
+                OffRing = FrozenPen(Theme.RetroRed, 1.8);
+                OffRingHover = FrozenPen(Color.FromRgb(0xFF, 0x6B, 0x57), 1.8);
+                OffGlyph = FrozenPen(Theme.RetroRed, 2);
+            }
+            else
+            {
+                OffRing = FrozenPen(Color.FromRgb(0x32, 0x32, 0x38), 1.8);
+                OffRingHover = FrozenPen(Color.FromRgb(0x4A, 0x4A, 0x52), 1.8);
+                OffGlyph = FrozenPen(Color.FromRgb(0x4E, 0x4E, 0x56), 2);
+            }
             OnRing = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0x9A, 0x2E), Theme.RetroGreen), 1.8);
             OnGlyph = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xC4, 0x6A), Theme.RetroGreen), 2);
             Glow = FrozenPen(Theme.Accent(Color.FromArgb(0x3C, 0xFF, 0xC4, 0x6A),
