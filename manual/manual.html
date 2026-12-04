@@ -105,7 +105,61 @@
 
   /* both walls off: the small proof shot */
   .offshot img { width: 100%; border-radius: 8px; border: 1px solid #26262A; display: block; }
+
+  /* the accent used for names of controls in running text, and the Retro ladder's
+     three LED colours as they are named in the text (the chips beside them keep
+     their own fill) */
+  .hl { color: #FF8A22; }
+  .led-green { color: #22D40F; }
+  .led-amber { color: #FFD400; }
+  .led-red { color: #FF2A14; }
+
+  /* ---- light-paper edition ----
+     Opened with ?light in the address, this puts every page after the cover on white
+     and inks the text for paper. The cover keeps its photograph, and the dark edition
+     is exactly what manual.html is without the query. */
+  html.light, html.light body { background: #FFFFFF; }
+  html.light body { color: #26221D; }
+  html.light .page:not(.cover) { background: #FFFFFF; }
+  html.light .page:not(.cover)::before,
+  html.light .page:not(.cover)::after { color: #8B8279; }
+  html.light .page:not(.cover) h1,
+  html.light .page:not(.cover) .lead,
+  html.light .page:not(.cover) td b { color: #17130F; }
+  html.light .page:not(.cover) h2,
+  html.light .page:not(.cover) .kicker,
+  html.light .page:not(.cover) th,
+  html.light .page:not(.cover) .toc span:last-child,
+  html.light .page:not(.cover) .tips .card b,
+  html.light .page:not(.cover) .hl { color: #BB5A00; }
+  html.light .page:not(.cover) .sub { color: #57504A; }
+  html.light .page:not(.cover) .caption,
+  html.light .page:not(.cover) .thumbs figcaption,
+  html.light .page:not(.cover) .metal figcaption,
+  html.light .page:not(.cover) .dlim figcaption { color: #6E665D; }
+  html.light .page:not(.cover) th,
+  html.light .page:not(.cover) td { border-bottom-color: #E6DED3; }
+  html.light .page:not(.cover) code { color: #8A4A00; background: #F5F0E8; }
+  html.light .page:not(.cover) .card,
+  html.light .page:not(.cover) .dlim { background: #FBF8F3; border-color: #E7DFD4; }
+  html.light .page:not(.cover) .toc div { border-bottom-color: #E7DFD4; }
+  html.light .page:not(.cover) .dlim p { color: #4E4740; }
+  html.light .page:not(.cover) img.shot,
+  html.light .page:not(.cover) .dlim img,
+  html.light .page:not(.cover) .thumbs img,
+  html.light .page:not(.cover) .offshot img,
+  html.light .page:not(.cover) .metal .corner,
+  html.light .page:not(.cover) .metal .whole { border-color: #DBD2C6; }
+  html.light .page:not(.cover) img.shot { box-shadow: 0 10px 26px rgba(30, 22, 10, 0.16); }
+  /* the ladder colours stay themselves, one shade deeper so they read on paper */
+  html.light .page:not(.cover) .led-green { color: #0C7A05; }
+  html.light .page:not(.cover) .led-amber { color: #98700A; }
+  html.light .page:not(.cover) .led-red { color: #C11400; }
 </style>
+<script>
+  // ?light builds the light-paper edition; without it the manual is the dark one.
+  if (/[?&]light\b/.test(location.search)) document.documentElement.className = "light";
+</script>
 </head>
 <body>
 
@@ -498,14 +552,14 @@
   </div>
   <div class="cols2" style="margin-top:12px; gap:0 22px; align-items:start; font-size:11.7px; line-height:1.5">
     <div class="card">
-      <p style="margin:0"><b style="color:#FF8A22">Two switches</b><br>Settings → <b>Fullscreen
+      <p style="margin:0"><b class="hl">Two switches</b><br>Settings → <b>Fullscreen
         Spectrum Wall</b>: <b>Show Now Playing</b> and <b>Show Lyrics</b>. Each is saved and takes effect the next
         time the wall opens. The words are the same timed lyrics as the panel, so a track without
         them leaves the bar on its own.</p>
     </div>
     <div class="card" style="display:grid; grid-template-columns:190px 1fr; gap:14px; align-items:center">
       <div class="offshot"><img src="img/wall-orange-off.png" alt="The wall with both switches off"></div>
-      <p style="margin:0"><b style="color:#FF8A22">Both off</b><br>Untick both and the wall is just the
+      <p style="margin:0"><b class="hl">Both off</b><br>Untick both and the wall is just the
         bars and their reflection, nothing else on the black.</p>
     </div>
   </div>
@@ -658,11 +712,11 @@
     <div class="card"><b>One default device</b>Routing rewrites the Windows default; anything that
       selects a device on its own ignores it.</div>
     <div class="card"><b>Marks, frame, wall</b>The theme row shows each palette as the app's own glass
-      mark. Under it, <span style="color:#FF8A22">Bezel Frame</span> and three chips, each the glass
+      mark. Under it, <span class="hl">Bezel Frame</span> and three chips, each the glass
       housing with a metal frame inside — silver, gold, matte black — then the wall's
-      <span style="color:#FF8A22">Show Now Playing</span> and
-      <span style="color:#FF8A22">Show Lyrics</span> switches.</div>
-    <div class="card"><b>Tip jar</b>The Ko-fi mark and <span style="color:#FF8A22">Donate</span> open
+      <span class="hl">Show Now Playing</span> and
+      <span class="hl">Show Lyrics</span> switches.</div>
+    <div class="card"><b>Tip jar</b>The Ko-fi mark and <span class="hl">Donate</span> open
       <code>ko-fi.com/javi8</code> in the browser. Nothing in the app depends on it.</div>
   </div>
 </section>
@@ -716,7 +770,7 @@
   <div class="tips" style="margin-top:16px">
     <div class="card"><b>A metal, not a theme</b>Silver, Gold and Matte black are independent of the
       seven palettes: any metal sits around any theme.</div>
-    <div class="card"><b>Off is off</b>With <span style="color:#FF8A22">Bezel Frame</span> unticked
+    <div class="card"><b>Off is off</b>With <span class="hl">Bezel Frame</span> unticked
       the window has no outline at all — the app draws its own frame, so no coloured system line is
       left behind.</div>
     <div class="card"><b>Remembered</b>The frame switch and the metal are saved with the theme and
@@ -752,16 +806,16 @@
   </div>
   <div class="cols3" style="margin-top:18px; font-size:12px; line-height:1.5">
     <div class="card">
-      <p style="margin:0"><b style="color:#22D40F">Green</b> is the foot of the ladder, the effect
+      <p style="margin:0"><b class="led-green">Green</b> is the foot of the ladder, the effect
         sliders, the power ring while the equaliser is on — and the <b>Equalizer</b> tab, which is
         solid green with a green glow on hover.</p>
     </div>
     <div class="card">
-      <p style="margin:0"><b style="color:#FFD400">Amber</b> is the middle band of the ladder, the UALI
+      <p style="margin:0"><b class="led-amber">Amber</b> is the middle band of the ladder, the UALI
         block of the wordmark — and the <b>Presets</b> and <b>Processing</b> tabs, both amber.</p>
     </div>
     <div class="card">
-      <p style="margin:0"><b style="color:#FF2A14">Red</b> is the top of the scale: peak blocks, the
+      <p style="margin:0"><b class="led-red">Red</b> is the top of the scale: peak blocks, the
         faders and their Hz labels, the ZER block, the power switch when off, the <b>Settings</b> tab
         and the ⓘ beside Effects.</p>
     </div>
@@ -823,13 +877,13 @@
   <img class="shot" style="width:1003px" src="img/compact-orange.png" alt="The compact bar in Orange">
   <p class="caption">Orange, the reference palette — app mark, live stereo meter, now playing, volume and transport</p>
   <img class="shot" style="width:1003px; margin-top:14px" src="img/compact-retro.png" alt="The compact bar in Retro">
-  <p class="caption">The same strip in Retro — the meter runs the whole green → amber → red ladder to its last red block, and the transport symbols turn red</p>
+  <p class="caption">The same strip in Retro — the meter runs the whole green → amber → red ladder to its last red block, and the playback buttons turn red</p>
   <div class="cols2" style="margin-top:26px; grid-template-columns:1fr 1fr; gap:0 30px">
     <div>
-      <h2>Bare transport symbols</h2>
-      <p>Previous, play/pause, stop and next are icons only: no plate, no outline, no tooltip. They are
-        painted in the theme's accent colour and, hovered or pressed, they brighten and glow in that
-        same colour — orange in Orange, red in Retro.</p>
+      <h2>Playback buttons</h2>
+      <p>Previous, play/pause, stop and next are bare buttons — the symbol is the whole button: no
+        plate, no outline, no tooltip. They are painted in the theme's accent colour and, hovered or
+        pressed, they brighten and glow in that same colour — orange in Orange, red in Retro.</p>
     </div>
     <div>
       <h2>One colour at a time</h2>
@@ -842,7 +896,7 @@
       time; on release it snaps back onto the screen if you carried it off the edge.</div>
     <div class="card"><b>Live, not decorative</b>The meter moves with the mix and the title follows the
       player, so the strip tells you what the equaliser is working on.</div>
-    <div class="card"><b>Nothing to hover</b>There are no tooltips anywhere on the strip; the symbols
+    <div class="card"><b>Nothing to hover</b>There are no tooltips anywhere on the strip; the buttons
       are literal. Double-click to expand, single-drag to move.</div>
   </div>
 </section>
