@@ -1,0 +1,11 @@
+#!/bin/sh
+# Keep Aviqualizer/Assets/Screenshots/ in step with the pictures manual.html prints.
+# Installed once per clone with:  git config core.hooksPath .githooks
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^manual/'; then
+  echo "manual/sync-screenshots.ps1"
+  powershell -NoProfile -ExecutionPolicy Bypass -File manual/sync-screenshots.ps1 || {
+    echo "screenshot sync failed - commit stopped" >&2
+    exit 1
+  }
+  git add Aviqualizer/Assets/Screenshots
+fi
