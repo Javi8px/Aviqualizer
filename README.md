@@ -1,6 +1,6 @@
 # Aviqualizer
 
-A system equaliser for Windows. This repository is the download page — grab the setup below.
+A system equalizer (equaliser) for Windows. This repository is the download page — grab the setup below.
 
 ## Download
 
