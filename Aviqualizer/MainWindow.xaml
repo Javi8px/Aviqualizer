@@ -785,11 +785,14 @@
                                            Foreground="{DynamicResource ThemeTextBright}"/>
                                 <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="14,0,0,0">
                                     <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"/>
+                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
+                                            ToolTip="100% window scale"/>
                                     <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"/>
+                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
+                                            ToolTip="75% window scale"/>
                                     <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Click="UiScale_Click"/>
+                                            Height="30" Padding="12,0" Click="UiScale_Click"
+                                            ToolTip="50% window scale"/>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
