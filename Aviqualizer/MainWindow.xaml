@@ -663,7 +663,7 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                        <StackPanel x:Name="SettingsList" MaxWidth="820" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Audio routing" FontSize="19" FontWeight="SemiBold"
                                            Foreground="{DynamicResource ThemeTextBright}"
@@ -720,10 +720,10 @@
                             <TextBlock x:Name="SettingsDeviceText" FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="0,6,0,0" TextWrapping="Wrap"/>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
 
                             <TextBlock Text="Theme" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,7,0,0"/>
                             <TextBlock Text="Recolours the accent, buttons, spectrum and graph. The saved choice is remembered on the next start."
                                        FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -733,8 +733,7 @@
                             <CheckBox x:Name="MetalFrameCheck" Style="{StaticResource SquareCheck}"
                                       Content="Bezel Frame" Margin="0,12,0,0"
                                       Checked="MetalFrame_Changed" Unchecked="MetalFrame_Changed"/>
-                            <TextBlock Text="The thin metal bezel around the window, lit along its top and bottom lips.
- Untick it for a bare window with no outline."
+                            <TextBlock Text="The thin metal bezel around the window; untick it for a bare window with no outline."
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="28,4,0,0"/>
 
@@ -753,12 +752,12 @@
                                         ToolTip="Matte black bezel"/>
                             </StackPanel>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
 
                             <!-- what the wall carries beside the bars. Two switches now, side by side,
                                  so the page keeps the height it had with the single one -->
                             <TextBlock Text="Fullscreen Spectrum Wall" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,7,0,0"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <CheckBox x:Name="FullScreenNowPlayingCheck" Style="{StaticResource SquareCheck}"
                                           Content="Show Now Playing" Margin="0,0,0,0"
@@ -768,7 +767,7 @@
                                           Checked="FullScreenLyrics_Changed" Unchecked="FullScreenLyrics_Changed"/>
                             </StackPanel>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
 
                             <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource SquareCheck}"
                                       Content="Start Aviqualizer with Windows" Margin="0,8,0,0"
@@ -777,20 +776,21 @@
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="28,4,0,0"/>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
-
-                            <TextBlock Text="Window Scale" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
-                            <TextBlock Text="Draws the window smaller for a screen that cannot take it at full size. The slim bar keeps its own size."
-                                       FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
-                                       TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="0,8,0,0">
-                                <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
-                                        Click="UiScale_Click" Margin="0,0,8,0"/>
-                                <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
-                                        Click="UiScale_Click" Margin="0,0,8,0"/>
-                                <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
-                                        Click="UiScale_Click"/>
+                            <!-- the page is a fixed sheet with no scrolling, so the scale is one row
+                                 rather than a section of its own: the label and the three chips -->
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                                <TextBlock Text="Window scale" FontSize="16" FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ThemeTextBright}"/>
+                                <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="14,0,0,0">
+                                    <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
+                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"/>
+                                    <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
+                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"/>
+                                    <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
+                                            Height="30" Padding="12,0" Click="UiScale_Click"/>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
 
