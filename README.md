@@ -112,10 +112,10 @@ rewrite what every other app sends to the speakers. It needs to sit **between**
 Windows and the hardware, which is what a virtual audio cable provides.
 
 * **Cable routing (works system-wide)** – install [VB-CABLE](https://vb-audio.com/Cable/)
-  (free) or VoiceMeeter, then press **Route through cable** on the Settings tab.
+  (free) or VoiceMeeter, then tick **Route through cable** on the Settings tab.
   The app makes `CABLE Input` the Windows default, captures `CABLE Output`,
   equalises it and plays the result to the device chosen in the output dropdown.
-  Press **Stop routing** or close the app and Windows gets its speakers back — the
+  Untick **Route through cable** or close the app and Windows gets its speakers back — the
   previous default device is restored automatically.
 * **Loopback (no cable installed)** – the app taps the default output while the
   original audio keeps playing, so you hear the untouched signal with a processed

@@ -43,6 +43,9 @@ namespace Aviqualizer
         /// <summary>True when the retro three-colour palette is active.</summary>
         public static bool IsRetro => Current.Key.Equals("retro", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>True when the hue theme's own green palette is active (Retro is its own key).</summary>
+        public static bool IsGreen => Current.Key.Equals("green", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>
         /// The three ladder colours, band 0 (quiet) to 2 (loud): the retro green / yellow / red, or
         /// the hue theme's accent / pale accent / near-white. Shared by the meter and the volume fill.
@@ -332,10 +335,11 @@ namespace Aviqualizer
         /// tick, the selected preset row. Every other palette keeps the bright ink: the labels stay
         /// white whether Dim Lights is at its top (full-brightness fill) or pulled all the way down.
         /// Retro's pills are the ladder's flat green / amber / red, where black text is the readable
-        /// one — the same relationship the ladder has always had on a lit bar.
+        /// one — the same relationship the ladder has always had on a lit bar. Green takes black ink
+        /// for the same reason: its ramp's pale end is a mint light enough to swallow white.
         /// </summary>
         private static Color PillInkColour()
-            => IsRetro ? Color.FromRgb(0x00, 0x00, 0x00) : Shift(Color.FromRgb(0xFF, 0xF6, 0xEA));
+            => IsRetro || IsGreen ? Color.FromRgb(0x00, 0x00, 0x00) : Shift(Color.FromRgb(0xFF, 0xF6, 0xEA));
 
         /// <summary>
         /// Diagonal pill gradient used by tabs, accent buttons and the selected preset row. The

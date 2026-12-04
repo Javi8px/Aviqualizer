@@ -42,6 +42,8 @@ namespace AviqualizerSetup
 
         public static bool IsRetro => Current.Key.Equals("retro", StringComparison.OrdinalIgnoreCase);
 
+        public static bool IsGreen => Current.Key.Equals("green", StringComparison.OrdinalIgnoreCase);
+
         public static event Action Changed;
 
         public static void Set(string key)
@@ -86,8 +88,11 @@ namespace AviqualizerSetup
 
         // ---- pill ink and the chrome the app wraps its buttons and panels in ----
 
-        /// <summary>Text on a filled pill: bright ink everywhere, black on Retro's flat ladder.</summary>
-        public static Color PillInk => IsRetro ? Color.Black : Color.FromArgb(0xFF, 0xF6, 0xEA);
+        /// <summary>
+        /// Text on a filled pill: bright ink everywhere, black on Retro's flat ladder and on Green,
+        /// whose ramp's pale end is too light to carry white - the same rule the app's Theme uses.
+        /// </summary>
+        public static Color PillInk => IsRetro || IsGreen ? Color.Black : Color.FromArgb(0xFF, 0xF6, 0xEA);
 
         /// <summary>
         /// The matte black bezel the app puts round outlined buttons, checked boxes and panels:

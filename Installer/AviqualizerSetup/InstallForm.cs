@@ -133,16 +133,26 @@ namespace AviqualizerSetup
         }
 
         /// <summary>
-        /// The app's 3 px metal bezel: pale lips at the top and bottom, near-black sides, run round
-        /// the same 13 px corner. Child controls paint over the form, so the header calls this too
-        /// and the band stays whole.
+        /// The app's metal bezel: pale lips at the top and bottom, near-black sides, run round the same
+        /// 13 px corner. Child controls paint over the form, so the header calls this too and the band
+        /// stays whole.
+        ///
+        /// The band is filled rather than stroked - a pen carries one width all the way round - between
+        /// the window's own rounded outline and a hollow inset 3 px at the sides and 5 px at the top
+        /// and bottom, so the lips come out thicker than the sides exactly as they do in the app.
         /// </summary>
         private void PaintFrame(Graphics g)
         {
             Size size = ClientSize;
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using GraphicsPath frame = RoundedRect(new Rectangle(2, 2, size.Width - 5, size.Height - 5), 12);
+            using GraphicsPath frame = RoundedRect(
+                new RectangleF(0f, 0f, size.Width, size.Height), 14f);
+            using GraphicsPath hollow = RoundedRect(
+                new RectangleF(3f, 5f, size.Width - 6f, size.Height - 10f), 10f);
+
+            frame.FillMode = FillMode.Alternate;
+            frame.AddPath(hollow, false);
 
             var blend = new ColorBlend
             {
@@ -165,8 +175,21 @@ namespace AviqualizerSetup
                 InterpolationColors = blend
             };
 
-            using var pen = new Pen(metal, 3f);
-            g.DrawPath(pen, frame);
+            g.FillPath(metal, frame);
+        }
+
+        private static GraphicsPath RoundedRect(RectangleF bounds, float radius)
+        {
+            float diameter = radius * 2f;
+            GraphicsPath path = new GraphicsPath();
+
+            path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+            path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+            path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+            path.CloseFigure();
+
+            return path;
         }
 
         private static GraphicsPath RoundedRect(Rectangle bounds, int radius)

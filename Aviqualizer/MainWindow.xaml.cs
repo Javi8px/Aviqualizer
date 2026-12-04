@@ -115,6 +115,9 @@ namespace Aviqualizer
         // virtual-cable routing: the device Windows gets back when routing stops
         private bool _routing;
         private string _physicalDefaultId;
+
+        // set while the routing switch is being moved by the app rather than by the user
+        private bool _updatingRoute;
         private string _lastDefaultId;
         private string _pendingTargetId;
 
@@ -238,6 +241,8 @@ namespace Aviqualizer
             // balloon itself never opens (see the static constructor)
             PreviewMouseMove += MainWindow_PreviewMouseMove;
             MouseLeave += (_, __) => HideHint();
+            // a click anywhere but the routing help sheet puts the settings back the way they were
+            PreviewMouseDown += MainWindow_PreviewMouseDown;
 
             Closing += OnClosing;
             Closed += (_, __) =>
@@ -266,7 +271,7 @@ namespace Aviqualizer
             };
             ApplyThemeIcon();
 
-            VersionText.Text = "Version " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0")
+            VersionRun.Text = "Version " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0")
                 + " ten-band octave equaliser.";
 
             _statusFade.Tick += StatusFade_Tick;
@@ -290,8 +295,9 @@ namespace Aviqualizer
                     Width = 34,
                     Height = 34,
                     Stretch = Stretch.Uniform,
-                    Source = AppIcon.CreateImageSource(34, palette: palette)
+                    Source = GlassTile(palette)
                 };
+                RenderOptions.SetBitmapScalingMode(mark, BitmapScalingMode.HighQuality);
 
                 var button = new Button
                 {
@@ -354,7 +360,9 @@ namespace Aviqualizer
             FullLayout.BorderBrush = metal
                 ? (Brush)Application.Current.Resources["Bezel" + BezelMetal + "Rim"]
                 : Brushes.Transparent;
-            FullLayout.BorderThickness = new Thickness(metal ? 3 : 0);
+            // the lips are thicker than the sides: the band is 3 px across, 5 px along the top and
+            // bottom edges where the light catches it
+            FullLayout.BorderThickness = metal ? new Thickness(3, 5, 3, 5) : new Thickness(0);
             FullLayout.CornerRadius = new CornerRadius(metal ? 14 : 0);
             // panels light up in the metal worn on the outside of the window, so a hover never
             // brings the palette accent into the chrome
@@ -382,14 +390,18 @@ namespace Aviqualizer
 
         private void BezelColour_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button button || button.Tag is not string key) return;
+            if (sender is not Button button || button.CommandParameter is not string key) return;
 
             _settings.Bezel = key;
             _settings.Save();
             ApplyFrame();
         }
 
-        /// <summary>Fills the chip of the metal in use, so the row doubles as the current reading.</summary>
+        /// <summary>
+        /// Lights the chip of the metal in use, so the row doubles as the current reading. The glow
+        /// sits outside the glass and the other two chips are left alone, so silver, gold and matte
+        /// black always read at their real colour.
+        /// </summary>
         private void UpdateBezelSelection()
         {
             if (BezelRow == null) return;
@@ -397,8 +409,9 @@ namespace Aviqualizer
             string active = (_settings.Bezel ?? "").ToLowerInvariant();
             foreach (UIElement child in BezelRow.Children)
             {
-                if (child is not Button button || button.Tag is not string key) continue;
-                button.Style = (Style)FindResource(key == active ? "AccentButton" : "GhostButton");
+                if (child is not Button button || button.CommandParameter is not string key) continue;
+                // the light is the mark: the metal in use glows, nothing dims
+                ChipState.SetGlow(button, key == active ? 1.0 : 0.0);
             }
         }
 
@@ -1760,6 +1773,11 @@ namespace Aviqualizer
             if (NowBar != null)
                 NowBar.Visibility = radio == TabSettings ? Visibility.Collapsed : Visibility.Visible;
 
+            // the About line shares the bottom strip with that toast, so it only shows on the page
+            // whose corner it is
+            if (AboutLine != null)
+                AboutLine.Visibility = radio == TabSettings ? Visibility.Visible : Visibility.Collapsed;
+
             // a confirmation belongs to Settings: leaving the page wipes it at once, so it can
             // never be left fading over another screen
             if (radio != TabSettings && HintLine != null) ClearStatus();
@@ -2245,14 +2263,21 @@ namespace Aviqualizer
             ShowStatus("Deleted preset \u201c" + preset.Name + "\u201d.");
         }
 
-        private void Route_Click(object sender, RoutedEventArgs e)
+        /// <summary>
+        /// The routing switch: ticking the box hands Windows to the cable, unticking it gives the
+        /// speakers back. A tick that cannot be honoured is put back, so the box never claims a
+        /// routing that is not there.
+        /// </summary>
+        private void RouteCheck_Changed(object sender, RoutedEventArgs e)
         {
-            if (_routing)
-            {
-                StopRouting();
-                return;
-            }
+            if (_updatingRoute) return;
 
+            if (RouteCheck.IsChecked == true) RouteThroughCable();
+            else StopRouting();
+        }
+
+        private void RouteThroughCable()
+        {
             (string Id, string Name)? cable = _engine.FindRoutableCable();
 
             if (cable == null)
@@ -2267,6 +2292,7 @@ namespace Aviqualizer
                     + "captures \u201cCABLE Output\u201d, equalises it and plays the result to "
                     + "your speakers.",
                     "Route system audio", MessageBoxButton.OK, MessageBoxImage.Information);
+                CancelRouteTick();
                 return;
             }
 
@@ -2297,6 +2323,7 @@ namespace Aviqualizer
                 MessageBox.Show(this,
                     "No physical output device is available to play through.",
                     "Route system audio", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CancelRouteTick();
                 return;
             }
 
@@ -2306,6 +2333,7 @@ namespace Aviqualizer
                     "Windows refused the default device change. Set \u201c" + cable.Value.Name
                     + "\u201d as the default playback device in the Windows sound settings instead.",
                     "Route system audio", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CancelRouteTick();
                 return;
             }
 
@@ -2314,6 +2342,17 @@ namespace Aviqualizer
             _pendingTargetId = physical;
             RefreshDevices();
             ShowStatus("System audio is routed through \u201c" + cable.Value.Name + "\u201d.");
+        }
+
+        /// <summary>
+        /// Puts the tick back after a routing attempt that could not be carried out. The guard
+        /// stops the undoing from being read as a fresh "stop routing" click.
+        /// </summary>
+        private void CancelRouteTick()
+        {
+            _updatingRoute = true;
+            RouteCheck.IsChecked = false;
+            _updatingRoute = false;
         }
 
         private void StopRouting()
@@ -2338,9 +2377,13 @@ namespace Aviqualizer
 
         private void UpdateRoutingUi()
         {
-            if (RoutingText == null || RouteButton == null) return;
+            if (RoutingText == null || RouteCheck == null) return;
 
-            RouteButton.Content = _routing ? "Stop routing" : "Route through cable";
+            // the tick follows whatever the routing is doing, including the auto-route at start and
+            // a cable that Windows was already pointing at
+            _updatingRoute = true;
+            RouteCheck.IsChecked = _routing;
+            _updatingRoute = false;
 
             // A routed app needs no sentence here: the Source and Output lines underneath say it.
             if (_engine.IsVirtualRoute)
@@ -2552,26 +2595,34 @@ namespace Aviqualizer
             }
         }
 
+        /// <summary>
+        /// The ⓘ beside the Audio routing heading folds the help sheet open under that heading and
+        /// folds it away again: the text lives in the page (RoutingHelpPanel), so nothing pops up
+        /// over the UI and the page's own colours paint it.
+        /// </summary>
         private void RoutingHelp_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show(this,
-                "How the equaliser reaches every app\n\n"
-                + "Windows plays everything into the default playback device. Aviqualizer puts "
-                + "a virtual cable in that slot so it can catch the mix:\n\n"
-                + "1. Install VB-CABLE (free) from vb-audio.com/Cable; reboot if the installer "
-                + "asks you to.\n"
-                + "2. Press \u201cRoute through cable\u201d. The app sets \u201cCABLE Input\u201d as "
-                + "the Windows default, captures \u201cCABLE Output\u201d, equalises it and plays "
-                + "the result to the OUTPUT DEVICE you picked.\n"
-                + "3. Press \u201cStop routing\u201d, or close the app, to hand Windows back to "
-                + "your speakers.\n\n"
-                + "Without the cable the app can only tap the default output with WASAPI "
-                + "loopback. The original audio still plays, which is why every adjustment "
-                + "sounds like it does nothing: you are hearing the untouched signal with a "
-                + "processed copy on top.\n\n"
-                + "Apps that pick an output device explicitly, such as some games and voice "
-                + "chat, bypass the cable. Point them at the default device instead.",
-                "Audio routing", MessageBoxButton.OK, MessageBoxImage.Information);
+            RoutingHelpPanel.Visibility = RoutingHelpPanel.Visibility == Visibility.Visible
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+        }
+
+        /// <summary>
+        /// A click anywhere but the routing help sheet folds it away, so the settings come back
+        /// without hunting for the ⓘ. Clicks on the ⓘ itself are left to the button, which is what
+        /// keeps it a toggle; the sheet's own clicks are left alone so its text can be selected.
+        /// </summary>
+        private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (RoutingHelpPanel.Visibility != Visibility.Visible) return;
+            if (e.OriginalSource is not DependencyObject source) return;
+
+            for (DependencyObject node = source; node != null && node is not Window; node = ParentNode(node))
+            {
+                if (node == RoutingHelpPanel || node == RoutingInfoButton) return;
+            }
+
+            RoutingHelpPanel.Visibility = Visibility.Collapsed;
         }
 
         /// <summary>
@@ -3093,6 +3144,30 @@ namespace Aviqualizer
             }
         }
 
+        private static readonly Dictionary<string, BitmapSource> GlassTiles = new();
+
+        /// <summary>
+        /// The glass tile shipped for a palette in Assets/Reference/glass, loaded once and kept.
+        /// The Settings theme row and the window's own header both show that exact picture; the
+        /// taskbar and tray icons stay on the drawn AppIcon.
+        /// </summary>
+        private static BitmapSource GlassTile(Palette palette)
+        {
+            string key = palette?.Key ?? Theme.Current.Key;
+            if (GlassTiles.TryGetValue(key, out BitmapSource cached)) return cached;
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri(
+                "pack://application:,,,/Assets/Reference/glass/glass-" + key + ".png", UriKind.Absolute);
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.EndInit();
+            image.Freeze();
+
+            GlassTiles[key] = image;
+            return image;
+        }
+
         /// <summary>
         /// Tray and taskbar icons are drawn in the active colour, so they follow the
         /// theme swatches instead of staying orange.
@@ -3102,12 +3177,13 @@ namespace Aviqualizer
             // the taskbar and title bar keep the original dark tile; the glass housing is an
             // in-app treatment only, for the header and the compact bar
             BitmapSource windowIcon = AppIcon.CreateImageSource(32, glass: false);
-            if (windowIcon != null)
-            {
-                Icon = windowIcon;
+            if (windowIcon != null) Icon = windowIcon;
 
-                // the header and the compact bar show the same mark, so they follow the theme too
-                BitmapSource mark = AppIcon.CreateImageSource(64) ?? windowIcon;
+            // the header and the compact bar wear the shipped glass tile of the active palette
+            // (Assets/Reference/glass), the same picture the Settings theme row offers
+            BitmapSource mark = GlassTile(Theme.Current);
+            if (mark != null)
+            {
                 HeaderLogo.Source = mark;
                 CompactLogo.Source = mark;
             }

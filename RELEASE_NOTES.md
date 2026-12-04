@@ -4,6 +4,28 @@ Newest first. Each release gets its own `##` heading (version or `Unreleased` �
 `### Added`, `### Changed` and `### Fixed` lists underneath, written for the person using the
 app rather than for the code.
 
+## 1.2.1 — 4 December 2026
+
+### Added
+
+- **The routing explanation sits on the page.** The ⓘ beside *Audio routing* now opens a sheet over
+  the Settings page instead of a message box: it is drawn in the page's own colours and outline, covers
+  the settings column while it is up, closes when you click the ⓘ again or anywhere outside it, and
+  never reaches the *Check for updates* and *Donate on Ko-fi* buttons below.
+- **The cable download is a link.** *Get VB-CABLE (free)* is a text link beside the routing tick, and
+  its hint appears on the bottom line with every other hover text rather than in a floating balloon.
+
+### Changed
+
+- **Routing is a tick box.** *Route through cable* replaces the Start/Stop routing buttons: tick it to
+  send Windows through the cable, untick it to hand the speakers back. The help moved behind the ⓘ on
+  the heading, so the row is left to the switch and the link.
+- **The bezel chips glow instead of growing a housing.** Selecting a metal lights its existing glass
+  outline a little brighter; hovering brightens that same glass rim instead of tinting it with the
+  bezel metal. The three plates on the Settings page are redrawn to match.
+- **Green reads black.** The Green palette's filled buttons, checked tabs and tick marks are black
+  rather than white, which the ramp's pale end was swallowing.
+
 ## 1.2 — 4 December 2026
 
 ### Added

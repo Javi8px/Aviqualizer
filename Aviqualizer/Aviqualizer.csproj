@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Aviqualizer</AssemblyName>
     <RootNamespace>Aviqualizer</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <ApplicationIcon>Assets\aviqualizer.ico</ApplicationIcon>
@@ -23,6 +23,15 @@
   <ItemGroup>
     <Resource Include="Assets\av-wordmark.png" />
     <Resource Include="Assets\background.jpg" />
+    <Resource Include="Assets\kofi_symbol.png" />
+    <!-- the shipped glass tiles: the Settings theme row and the header wear these pictures -->
+    <Resource Include="Assets\Reference\glass\glass-orange.png" />
+    <Resource Include="Assets\Reference\glass\glass-pink.png" />
+    <Resource Include="Assets\Reference\glass\glass-blue.png" />
+    <Resource Include="Assets\Reference\glass\glass-green.png" />
+    <Resource Include="Assets\Reference\glass\glass-red.png" />
+    <Resource Include="Assets\Reference\glass\glass-purple.png" />
+    <Resource Include="Assets\Reference\glass\glass-retro.png" />
     <Resource Include="Assets\aviqualizer.ico" />
     <Resource Include="Assets\Fonts\Oxanium-Regular.ttf" />
     <Resource Include="Assets\Fonts\Oxanium-SemiBold.ttf" />

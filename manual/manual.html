@@ -113,7 +113,7 @@
 <section class="page cover" data-page="1">
   <div class="art"></div>
   <div class="veil"></div>
-  <div class="meta">Version 1.2<br>Windows 11 · 64-bit</div>
+  <div class="meta">Version 1.2.1<br>Windows 11 · 64-bit</div>
   <div class="inner">
     <p class="kicker">User Manual</p>
     <img class="covermark" src="../Aviqualizer/Assets/av-wordmark.png" alt="Aviqualizer">
@@ -163,7 +163,7 @@
         <div><span>Equalizer tab</span><span>6</span></div>
         <div><span>The effects explanation</span><span>7</span></div>
         <div><span>The live spectrum</span><span>8</span></div>
-        <div><span>The full-screen visualiser</span><span>9</span></div>
+        <div><span>Fullscreen Spectrum Wall</span><span>9</span></div>
         <div><span>Track and lyrics on the wall</span><span>10</span></div>
         <div><span>Lyrics panel</span><span>11</span></div>
         <div><span>Presets and saving one</span><span>12</span></div>
@@ -207,7 +207,7 @@
       <p>The <b>Installer theme</b> marks recolour the setup window only — mark, wordmark, ticks and
         buttons. Nothing is written to the app, so installing never changes your theme.</p>
       <h2>After installing</h2>
-      <p>Start the app, then press <b>Route through cable</b> once; Windows then sends playback through
+      <p>Start the app, then tick <b>Route through cable</b> once; Windows then sends playback through
         the equaliser automatically.</p>
     </div>
     <div>
@@ -346,9 +346,9 @@
     <div>
       <h2>Dim Lights</h2>
       <p>The last slider is a look, not an effect: it pulls the window's own lit colour down towards
-        the panel — the filled pills, the faders, the spectrum blocks and the power ring — from 10
+        the panel — the filled buttons, the faders, the spectrum blocks and the power ring — from 10
         (the window as drawn) to 0 (the deepest dim). It changes no sound at all. Useful on a dark
-        desk at night, and the muted state still reads because the ink on a filled pill stays black.</p>
+        desk at night, and the muted state still reads because the ink on a filled button stays black.</p>
     </div>
   </div>
 </section>
@@ -424,14 +424,14 @@
 <!-- ================= 9 · FULL SCREEN ================= -->
 <section class="page" data-page="9">
   <p class="kicker">Chapter 3 · continued</p>
-  <h1 style="margin-bottom:12px">The full-screen visualiser</h1>
+  <h1 style="margin-bottom:12px">Fullscreen Spectrum Wall</h1>
   <div class="cols2" style="grid-template-columns: 1fr 1fr; gap:0 26px">
     <div>
-      <img class="shot" src="img/fullscreen-retro.png" alt="The full-screen visualiser in Retro">
+      <img class="shot" src="img/fullscreen-retro.png" alt="The fullscreen spectrum wall in Retro">
       <p class="caption">Retro — the clip's ladder, mirrored, with its reflection falling away</p>
     </div>
     <div>
-      <img class="shot" src="img/fullscreen-orange.png" alt="The full-screen visualiser in Orange">
+      <img class="shot" src="img/fullscreen-orange.png" alt="The fullscreen spectrum wall in Orange">
       <p class="caption">Orange — the same bars ramped in the palette's own colour</p>
     </div>
   </div>
@@ -453,8 +453,8 @@
     <div>
       <h2>Track and words ride along</h2>
       <p>The wall can carry the track bar along its top and the sung line under the reflection.
-        Both are switches on the Settings page (<b>Full Screen Visualiser → Now Playing</b> and
-        <b>Lyrics</b>) and are turned on out of the box. Page 10 shows what they look like, and what
+        Both are switches on the Settings page (<b>Fullscreen Spectrum Wall → Show Now Playing</b>
+        and <b>Show Lyrics</b>) and are turned on out of the box. Page 10 shows what they look like, and what
         the wall looks like with both off.</p>
       <p>Retro uses the clip's ladder; every other theme ramps its own colour, dark at the foot
         through the accent to a pale tip.</p>
@@ -498,8 +498,8 @@
   </div>
   <div class="cols2" style="margin-top:12px; gap:0 22px; align-items:start; font-size:11.7px; line-height:1.5">
     <div class="card">
-      <p style="margin:0"><b style="color:#FF8A22">Two switches</b><br>Settings → <b>Full Screen
-        Visualiser</b>: <b>Now Playing</b> and <b>Lyrics</b>. Each is saved and takes effect the next
+      <p style="margin:0"><b style="color:#FF8A22">Two switches</b><br>Settings → <b>Fullscreen
+        Spectrum Wall</b>: <b>Show Now Playing</b> and <b>Show Lyrics</b>. Each is saved and takes effect the next
         time the wall opens. The words are the same timed lyrics as the panel, so a track without
         them leaves the bar on its own.</p>
     </div>
@@ -643,10 +643,10 @@
         device has to be the cable: apps play into it, Aviqualizer captures it, and the processed
         result goes to your real speakers.</p>
       <ul>
-        <li><b>Route through cable</b> makes the cable the default and restores your speaker when you
-          stop or close the app.</li>
-        <li><b>Stop routing</b> hands Windows back to the speakers.</li>
-        <li><b>Get VB-CABLE (free)</b> opens the vendor page if the cable is missing.</li>
+        <li><b>Route through cable</b> — the switch at the top of the Settings tab — makes the cable
+          the default and restores your speakers when you untick it or close the app.</li>
+        <li>The <b>Get VB-CABLE (free)</b> link beside it opens the vendor page if the cable is
+          missing; the <b>ⓘ</b> beside the <b>Audio routing</b> heading repeats these steps.</li>
         <li>Without a cable the app falls back to loopback: the original audio keeps playing and a
           processed copy is layered on top, so changes sound weak or doubled.</li>
       </ul>
@@ -658,9 +658,10 @@
     <div class="card"><b>One default device</b>Routing rewrites the Windows default; anything that
       selects a device on its own ignores it.</div>
     <div class="card"><b>Marks, frame, wall</b>The theme row shows each palette as the app's own glass
-      mark. Under it, <span style="color:#FF8A22">Bezel Frame</span> and its Silver / Gold / Matte
-      black chips, then the wall's <span style="color:#FF8A22">Now Playing</span> and
-      <span style="color:#FF8A22">Lyrics</span> switches.</div>
+      mark. Under it, <span style="color:#FF8A22">Bezel Frame</span> and three chips, each the glass
+      housing with a metal frame inside — silver, gold, matte black — then the wall's
+      <span style="color:#FF8A22">Show Now Playing</span> and
+      <span style="color:#FF8A22">Show Lyrics</span> switches.</div>
     <div class="card"><b>Tip jar</b>The Ko-fi mark and <span style="color:#FF8A22">Donate</span> open
       <code>ko-fi.com/javi8</code> in the browser. Nothing in the app depends on it.</div>
   </div>
@@ -673,7 +674,7 @@
   <p class="sub" style="max-width:780px; margin-bottom:14px">Seven marks on the Settings tab, each one
     the app's own glass housing drawn in that palette — the same mark the header, the taskbar and the
     tray wear. The orange palette is the reference; every other colour is that palette rotated around
-    the colour wheel, so the accent, hover outlines, gradient pills, wordmark, spectrum, faders and the
+    the colour wheel, so the accent, hover outlines, gradient buttons, wordmark, spectrum, faders and the
     taskbar/tray/header mark all move together.</p>
   <div class="thumbs">
     <figure><img src="img/thumb-orange.png" alt=""><figcaption>Orange — reference</figcaption></figure>
@@ -752,8 +753,8 @@
   <div class="cols3" style="margin-top:18px; font-size:12px; line-height:1.5">
     <div class="card">
       <p style="margin:0"><b style="color:#22D40F">Green</b> is the foot of the ladder, the effect
-        sliders, the power ring while the equaliser is on — and the <b>Equalizer</b> tab, whose pill
-        is solid green with a green glow on hover.</p>
+        sliders, the power ring while the equaliser is on — and the <b>Equalizer</b> tab, which is
+        solid green with a green glow on hover.</p>
     </div>
     <div class="card">
       <p style="margin:0"><b style="color:#FFD400">Amber</b> is the middle band of the ladder, the UALI
@@ -826,7 +827,7 @@
   <div class="cols2" style="margin-top:26px; grid-template-columns:1fr 1fr; gap:0 30px">
     <div>
       <h2>Bare transport symbols</h2>
-      <p>Previous, play/pause, stop and next are icons only: no pill, no outline, no tooltip. They are
+      <p>Previous, play/pause, stop and next are icons only: no plate, no outline, no tooltip. They are
         painted in the theme's accent colour and, hovered or pressed, they brighten and glow in that
         same colour — orange in Orange, red in Retro.</p>
     </div>
@@ -853,7 +854,7 @@
   <table>
     <tr><th style="width:34%">Symptom</th><th>What to do</th></tr>
     <tr><td><b>Changes sound weak, or doubled</b></td>
-        <td>The app is in loopback mode. Install VB-CABLE and press <b>Route through cable</b> on the
+        <td>The app is in loopback mode. Install VB-CABLE and tick <b>Route through cable</b> on the
             Settings tab so the original signal stops reaching the speakers.</td></tr>
     <tr><td><b>Nothing changes at all</b></td>
         <td>Check the power switch in the header, then the routing status lines — the source must be
@@ -863,8 +864,8 @@
     <tr><td><b>Dialogue is out of sync with video</b></td>
         <td>Expected: the chain adds roughly 150–200 ms. Fine for music, noticeable for lip-sync.</td></tr>
     <tr><td><b>No sound after routing</b></td>
-        <td>Press <b>Stop routing</b> to hand the default back to the speakers, then route again once
-            the output device is correct.</td></tr>
+        <td>Untick <b>Route through cable</b> to hand the default back to the speakers, then tick it
+            again once the output device is correct.</td></tr>
     <tr><td><b>Lyrics panel or wall is empty</b></td>
         <td>The player has no timed lyrics for that track. The panel and the wall show whatever the
             player supplies; neither fetches words from the internet.</td></tr>
@@ -880,8 +881,8 @@
   </table>
   <div class="card" style="margin-top:18px">
     <p style="margin:0"><b>Still stuck?</b> Close and reopen Aviqualizer — the app re-detects devices at
-      start. If routing misbehaves, press <b>Stop routing</b>, confirm the speakers are the Windows
-      default again, then route through the cable once more.</p>
+      start. If routing misbehaves, untick <b>Route through cable</b>, confirm the speakers are the
+      Windows default again, then tick it once more.</p>
   </div>
 </section>
 
@@ -914,8 +915,8 @@
       <p>VB-CABLE is free donationware by VB-Audio Software, shipped unchanged and credited; its
         licence allows bundling and silent deployment as long as it is credited and not resold.</p>
       <div class="card" style="margin-top:14px">
-        <p style="margin:0"><b>Aviqualizer 1.2</b> — ten-band octave equaliser for Windows 11.<br>
-          <span class="sub">Settings, presets and this manual describe build 1.2.</span></p>
+        <p style="margin:0"><b>Aviqualizer 1.2.1</b> — ten-band octave equaliser for Windows 11.<br>
+          <span class="sub">Settings, presets and this manual describe build 1.2.1.</span></p>
       </div>
       <div class="card" style="margin-top:12px">
         <p style="margin:0"><b>Enjoying it?</b><br>

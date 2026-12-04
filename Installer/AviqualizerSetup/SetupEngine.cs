@@ -972,7 +972,7 @@ namespace AviqualizerSetup
 
             using RegistryKey key = Registry.LocalMachine.CreateSubKey(UninstallKey);
             key.SetValue("DisplayName", Product);
-            key.SetValue("DisplayVersion", "1.2.0");
+            key.SetValue("DisplayVersion", "1.2.1");
             key.SetValue("Publisher", Product);
             key.SetValue("DisplayIcon", appExe);
             key.SetValue("InstallLocation", installDir);

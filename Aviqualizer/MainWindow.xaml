@@ -1,4 +1,4 @@
-﻿<Window x:Class="Aviqualizer.MainWindow"
+<Window x:Class="Aviqualizer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -110,7 +110,7 @@
              dropping a soft shadow onto the page. Settings -> "Bezel Frame" swaps it back for the
              bare window with no outline. -->
         <Border x:Name="FullLayout" CornerRadius="14" Background="{DynamicResource UiBackdrop}"
-                BorderBrush="{DynamicResource BezelSilverRim}" BorderThickness="3" Margin="0">
+                BorderBrush="{DynamicResource BezelSilverRim}" BorderThickness="3,5,3,5" Margin="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="68"/>
@@ -636,8 +636,18 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                            <TextBlock Text="Audio routing" FontSize="19" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Audio routing" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeTextBright}"
+                                           VerticalAlignment="Center"/>
+                                <!-- the routing help sits behind the heading rather than in the
+                                     button row, so the row below is left to the switch itself and
+                                     the cable link -->
+                                <Button x:Name="RoutingInfoButton" Style="{StaticResource IconButton}"
+                                        Content="&#xE946;" Width="26" Height="26" FontSize="13"
+                                        Margin="7,2,0,0" VerticalAlignment="Center"
+                                        ToolTip="How routing works" Click="RoutingHelp_Click"/>
+                            </StackPanel>
                             <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        LineHeight="18" Margin="0,6,0,0">
                                 Windows sends playback to one default device. For the equaliser to
@@ -646,13 +656,34 @@
                                 goes to your real speakers.
                             </TextBlock>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
-                                <Button x:Name="RouteButton" Content="Route through cable"
-                                        Style="{StaticResource AccentButton}" Click="Route_Click"/>
-                                <Button Content="Get VB-CABLE (free)" Style="{StaticResource GhostButton}"
-                                        Margin="10,0,0,0" Click="GetCable_Click"/>
-                                <Button Content="How routing works" Style="{StaticResource GhostButton}"
-                                        Margin="10,0,0,0" Click="RoutingHelp_Click"/>
+                            <!-- routing is a switch like the rest of the page: ticked while Windows
+                                 plays into the cable, unticked to hand the speakers back -->
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <CheckBox x:Name="RouteCheck" Style="{StaticResource SquareCheck}"
+                                          Content="Route through cable" VerticalAlignment="Center"
+                                          Checked="RouteCheck_Changed" Unchecked="RouteCheck_Changed"/>
+                                <!-- the cable download is a plain text link: a button here read as
+                                     a second switch next to the tick box -->
+                                <!-- the tooltip sits on the TextBlock, not on the Hyperlink: a Hyperlink
+                                     is a FrameworkContentElement, so the class handler that kills every
+                                     balloon (and the hint walk that reads ToolTip) never sees it -->
+                                <TextBlock VerticalAlignment="Center" Margin="18,0,0,0" FontSize="12.5"
+                                           ToolTip="Opens vb-audio.com/Cable in your browser">
+                                    <Hyperlink x:Name="CableLink" TextDecorations="Underline"
+                                               Click="GetCable_Click">
+                                        <Hyperlink.Style>
+                                            <Style TargetType="Hyperlink">
+                                                <Setter Property="Foreground" Value="{DynamicResource ThemeAccent}"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Hyperlink.Style>
+                                        Get VB-CABLE (free)
+                                    </Hyperlink>
+                                </TextBlock>
                             </StackPanel>
 
                             <TextBlock x:Name="RoutingText" FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
@@ -679,28 +710,33 @@
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="28,4,0,0"/>
 
-                            <!-- the bezel metal. Accent fill marks the active one (see UpdateBezelSelection) -->
+                            <!-- the bezel metal: each chip is the glass housing with that metal's
+                                 frame inside it. The one in use glows on the outside, the others sit
+                                 unlit at full strength (see UpdateBezelSelection). -->
                             <StackPanel x:Name="BezelRow" Orientation="Horizontal" Margin="28,8,0,0">
-                                <Button Content="Silver" Tag="silver" Height="30" Padding="16,0"
-                                        Style="{StaticResource GhostButton}" Click="BezelColour_Click"/>
-                                <Button Content="Gold" Tag="gold" Height="30" Padding="16,0" Margin="8,0,0,0"
-                                        Style="{StaticResource GhostButton}" Click="BezelColour_Click"/>
-                                <Button Content="Matte black" Tag="black" Height="30" Padding="16,0" Margin="8,0,0,0"
-                                        Style="{StaticResource GhostButton}" Click="BezelColour_Click"/>
+                                <Button Tag="{StaticResource BezelSilverCorner}" CommandParameter="silver"
+                                        Style="{StaticResource BezelChipButton}" Click="BezelColour_Click"
+                                        ToolTip="Silver bezel"/>
+                                <Button Tag="{StaticResource BezelGoldCorner}" CommandParameter="gold"
+                                        Style="{StaticResource BezelChipButton}" Click="BezelColour_Click"
+                                        ToolTip="Gold bezel"/>
+                                <Button Tag="{StaticResource BezelBlackCorner}" CommandParameter="black"
+                                        Style="{StaticResource BezelChipButton}" Click="BezelColour_Click"
+                                        ToolTip="Matte black bezel"/>
                             </StackPanel>
 
                             <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
 
                             <!-- what the wall carries beside the bars. Two switches now, side by side,
                                  so the page keeps the height it had with the single one -->
-                            <TextBlock Text="Full Screen Visualiser" FontSize="16" FontWeight="SemiBold"
+                            <TextBlock Text="Fullscreen Spectrum Wall" FontSize="16" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <CheckBox x:Name="FullScreenNowPlayingCheck" Style="{StaticResource SquareCheck}"
-                                          Content="Now Playing" Margin="0,0,0,0"
+                                          Content="Show Now Playing" Margin="0,0,0,0"
                                           Checked="FullScreenNowPlaying_Changed" Unchecked="FullScreenNowPlaying_Changed"/>
                                 <CheckBox x:Name="FullScreenLyricsCheck" Style="{StaticResource SquareCheck}"
-                                          Content="Lyrics" Margin="28,0,0,0"
+                                          Content="Show Lyrics" Margin="28,0,0,0"
                                           Checked="FullScreenLyrics_Changed" Unchecked="FullScreenLyrics_Changed"/>
                             </StackPanel>
 
@@ -714,51 +750,98 @@
                                        Margin="28,4,0,0"/>
                         </StackPanel>
 
-                        <!-- the foot of the page: the update button with its answer on the line under
-                             it, and the version on the right on those same two lines. Both rows are a
-                             fixed height, so a message can never grow the page - and the toast only
-                             exists here, on this page (see Tab_Checked). -->
+                        <!-- the routing help: an overlay, not a dialog. It hangs under the Audio
+                             routing heading in the page's own soft text colour, is toggled by the ⓘ
+                             beside that heading, and lives in row 0 alone - so it can never reach the
+                             Check for updates and Donate buttons, which sit in row 1. It stretches
+                             over the whole settings column, so the page is covered rather than
+                             half-covered, and wears the same BezelBlackRim outline as every panel
+                             on the other pages. The fill is opaque: whatever it covers is gone. -->
+                        <Border x:Name="RoutingHelpPanel" Grid.Row="0" Panel.ZIndex="8"
+                                Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                Margin="-6,32,0,6" MaxWidth="832" Padding="18,16,18,16"
+                                CornerRadius="8" Background="{DynamicResource ThemePanel}"
+                                BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1">
+                            <!-- the sheet now covers the page, so the words ride in the middle of it
+                                 rather than clinging to its top edge -->
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="How the equaliser reaches every app"
+                                           FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeTextSoft}"/>
+
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,9,0,0" Foreground="{DynamicResource ThemeTextSoft}"
+                                           Text="Windows plays everything into the default playback device. Aviqualizer puts a virtual cable in that slot so it can catch the mix:"/>
+
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,10,0,0" Foreground="{DynamicResource ThemeTextSoft}">
+                                    <Run FontWeight="SemiBold" Text="1."/>
+                                    <Run Text=" Install VB-CABLE (free); reboot if its installer asks you to."/>
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,6,0,0" Foreground="{DynamicResource ThemeTextSoft}">
+                                    <Run FontWeight="SemiBold" Text="2."/>
+                                    <Run Text=" Tick Route through cable. The app makes CABLE Input the Windows default, captures CABLE Output, equalises it and plays the result to the output device you picked."/>
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,6,0,0" Foreground="{DynamicResource ThemeTextSoft}">
+                                    <Run FontWeight="SemiBold" Text="3."/>
+                                    <Run Text=" Untick Route through cable, or close the app, to hand Windows back to your speakers."/>
+                                </TextBlock>
+
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,10,0,0" Foreground="{DynamicResource ThemeTextSoft}"
+                                           Text="Without the cable the app can only tap the default output with WASAPI loopback. The original audio still plays, which is why every adjustment sounds like it does nothing &#8212; you are hearing the untouched signal with a processed copy on top."
+                                           />
+
+                                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18"
+                                           Margin="0,10,0,0" Foreground="{DynamicResource ThemeTextSoft}"
+                                           Text="Apps that pick an output device explicitly, such as some games and voice chat, bypass the cable. Point them at the default device instead."/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- the foot of the page: the update button and the tip jar on the same row,
+                             with the About line moved down onto the window's bottom strip (see
+                             AboutLine, after the page). The 60 px head and 18 px foot of this grid are
+                             the breathing space that keeps the buttons on the row the rest of the page
+                             was laid out against, and every row is a fixed height, so a message can
+                             never grow the page - the toast only exists here, on this page (see
+                             Tab_Checked). -->
                         <Grid Grid.Row="1" Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="30"/>
-                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="60"/>
                                 <RowDefinition Height="30"/>
                                 <RowDefinition Height="18"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Ko-fi's own mark over the tip jar it belongs to: the official 24-unit
-                                 logo as WPF geometry, so it stays crisp at any DPI, painted in
-                                 Ko-fi coral (#FF6433) as the brand requires -->
-                            <Path Grid.Column="1" Height="24" Width="24" Stretch="Uniform"
-                                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6"
-                                  Fill="#FF6433"
-                                  Data="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/>
-
                             <!-- one fixed width for both labels ("Check for updates" and "Install new
                                  update"), so the offer is exactly the size of the button it replaces -->
-                            <Button x:Name="UpdateButton" Grid.Row="2" Content="Check for updates" Height="30" Width="160"
+                            <Button x:Name="UpdateButton" Grid.Row="1" Content="Check for updates" Height="30" Width="160"
                                     Padding="16,0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                     Style="{StaticResource GhostButton}"
                                     Click="Update_Click" ToolTip="Ask GitHub for the newest release"/>
 
                             <!-- the tip jar: the same outlined button as the update check, in the
-                                 About corner it belongs to (the address lives in Kofi_Click) -->
-                            <Button x:Name="KofiButton" Grid.Column="1" Grid.Row="1" Content="Donate on Ko-fi" Height="30" Width="160"
-                                    Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                    Style="{StaticResource GhostButton}"
-                                    Click="Kofi_Click" ToolTip="Opens the Ko-fi page in your browser"/>
+                                 About corner it belongs to, with Ko-fi's own mark standing beside it
+                                 (the address lives in Kofi_Click). The mark is the logo untouched: the
+                                 brand's cup geometry inside its white tile and thin black frame. -->
+                            <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <!-- the logo exactly as it ships in Assets: a transparent PNG the height
+                                     of the button, so it stands level with the label it belongs to -->
+                                <Image Source="Assets/kofi_symbol.png" Height="30" Stretch="Uniform"
+                                       VerticalAlignment="Center" Margin="0,0,10,0"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Button x:Name="KofiButton" Content="Donate on Ko-fi" Height="30" Width="160"
+                                        Padding="16,0" VerticalAlignment="Bottom"
+                                        Style="{StaticResource GhostButton}"
+                                        Click="Kofi_Click" ToolTip="Opens the Ko-fi page in your browser"/>
+                            </StackPanel>
 
-                            <TextBlock Grid.Column="1" Grid.Row="2" Text="About" FontSize="14" FontWeight="SemiBold"
-                                       HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                       Foreground="{DynamicResource ThemeTextBright}"/>
-                            <TextBlock x:Name="VersionText" Grid.Column="1" Grid.Row="3" FontSize="11.5"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       Margin="0,3,0,0"
-                                       Foreground="{DynamicResource ThemeTextSoft}"/>
                         </Grid>
                     </Grid>
 
@@ -774,6 +857,21 @@
                                Foreground="{DynamicResource ThemeTextSoft}"
                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                IsHitTestVisible="False"/>
+
+                    <!-- the About line: the corner's heading and the version the window is wearing,
+                         sharing the bottom strip the hover hints use, so the corner ends level with the
+                         last line of the window instead of floating above it. It belongs to Settings
+                         alone and Tab_Checked shows it with that page. -->
+                    <TextBlock x:Name="AboutLine" Grid.Row="3" Visibility="Collapsed" Panel.ZIndex="11"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,24,0"
+                               IsHitTestVisible="False">
+                        <Run Text="About" FontSize="14" FontWeight="SemiBold"
+                             Foreground="{DynamicResource ThemeTextBright}"/>
+                        <Run Text="  &#x00B7;  " FontSize="11.5"
+                             Foreground="{DynamicResource ThemeTextSoft}"/>
+                        <Run x:Name="VersionRun" FontSize="11.5"
+                             Foreground="{DynamicResource ThemeTextSoft}"/>
+                    </TextBlock>
 
                     <!-- lyrics: double-click the bar to fold this out of it. The panel is an
                          overlay — its height runs from 0 to the space above the bar, so the page
@@ -910,34 +1008,34 @@
         <!-- the lit corners: each is the rim's own quarter arc, but filled with a gradient that
              carries the lip's light round the bend and hands it to the dark side, so the corner reads
              as one continuous piece of metal instead of two strokes meeting. Every tile is identical -
-             a 28 px round border (outer radius 14 and 3 px thick, exactly FullLayout's) with only its
-             top-left quadrant showing - and the right and bottom tiles mirror it, so one brush serves
-             all four and the band butts against the straight rim on both tangents. -->
+             a 28 px round border (outer radius 14, the same 3 px sides and 5 px lips as FullLayout)
+             with only its top-left quadrant showing - and the right and bottom tiles mirror it, so one
+             brush serves all four and the band butts against the straight rim on both tangents. -->
         <Grid x:Name="CornerLip" Panel.ZIndex="30" IsHitTestVisible="False" Margin="0">
             <Grid Width="14" Height="14" ClipToBounds="True"
                   HorizontalAlignment="Left" VerticalAlignment="Top">
-                <Border x:Name="CornerArcTL" Width="28" Height="28" CornerRadius="14" BorderThickness="3"
+                <Border x:Name="CornerArcTL" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
             <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Grid.RenderTransform><ScaleTransform ScaleX="-1"/></Grid.RenderTransform>
-                <Border x:Name="CornerArcTR" Width="28" Height="28" CornerRadius="14" BorderThickness="3"
+                <Border x:Name="CornerArcTR" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
             <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Left" VerticalAlignment="Bottom">
                 <Grid.RenderTransform><ScaleTransform ScaleY="-1"/></Grid.RenderTransform>
-                <Border x:Name="CornerArcBL" Width="28" Height="28" CornerRadius="14" BorderThickness="3"
+                <Border x:Name="CornerArcBL" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
             <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Right" VerticalAlignment="Bottom">
                 <Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Grid.RenderTransform>
-                <Border x:Name="CornerArcBR" Width="28" Height="28" CornerRadius="14" BorderThickness="3"
+                <Border x:Name="CornerArcBR" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
