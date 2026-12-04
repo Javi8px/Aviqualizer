@@ -213,23 +213,24 @@
         <div><span>What Aviqualizer does</span><span>2</span></div>
         <div><span>Installation</span><span>3</span></div>
         <div><span>The setup window</span><span>4</span></div>
-        <div><span>The window at a glance</span><span>5</span></div>
-        <div><span>Equalizer tab</span><span>6</span></div>
-        <div><span>The effects explanation</span><span>7</span></div>
-        <div><span>The live spectrum</span><span>8</span></div>
-        <div><span>Fullscreen Spectrum Wall</span><span>9</span></div>
-        <div><span>Track and lyrics on the wall</span><span>10</span></div>
-        <div><span>Lyrics panel</span><span>11</span></div>
-        <div><span>Presets and saving one</span><span>12</span></div>
-        <div><span>Processing tab</span><span>13</span></div>
-        <div><span>Settings &amp; audio routing</span><span>14</span></div>
-        <div><span>Colour themes</span><span>15</span></div>
-        <div><span>The window's frame</span><span>16</span></div>
-        <div><span>The Retro theme</span><span>17</span></div>
-        <div><span>Tray and the power switch</span><span>18</span></div>
-        <div><span>The compact mini-player</span><span>19</span></div>
-        <div><span>Troubleshooting</span><span>20</span></div>
-        <div><span>Files, uninstall and licence</span><span>21</span></div>
+        <div><span>How to update</span><span>5</span></div>
+        <div><span>The window at a glance</span><span>6</span></div>
+        <div><span>Equalizer tab</span><span>7</span></div>
+        <div><span>The effects explanation</span><span>8</span></div>
+        <div><span>The live spectrum</span><span>9</span></div>
+        <div><span>Fullscreen Spectrum Wall</span><span>10</span></div>
+        <div><span>Track and lyrics on the wall</span><span>11</span></div>
+        <div><span>Lyrics panel</span><span>12</span></div>
+        <div><span>Presets and saving one</span><span>13</span></div>
+        <div><span>Processing tab</span><span>14</span></div>
+        <div><span>Settings &amp; audio routing</span><span>15</span></div>
+        <div><span>Colour themes</span><span>16</span></div>
+        <div><span>The window's frame</span><span>17</span></div>
+        <div><span>The Retro theme</span><span>18</span></div>
+        <div><span>Tray and the power switch</span><span>19</span></div>
+        <div><span>The compact mini-player</span><span>20</span></div>
+        <div><span>Troubleshooting</span><span>21</span></div>
+        <div><span>Files, uninstall and licence</span><span>22</span></div>
       </div>
       <h2>Requirements</h2>
       <p>Windows 11, 64-bit, with the .NET Desktop Runtime the app is built against. VB-CABLE is
@@ -330,9 +331,54 @@
   </div>
 </section>
 
-<!-- ================= 5 · THE WINDOW ================= -->
+<!-- ================= 5 · UPDATING ================= -->
 <section class="page" data-page="5">
   <p class="kicker">Chapter 2</p>
+  <h1>How to update</h1>
+  <div class="cols2" style="grid-template-columns: 1.05fr 1fr">
+    <div>
+      <h2>Ask the app</h2>
+      <ul>
+        <li>Open <b>Settings</b> and press <b>Check for updates</b>, in the About corner above the
+          version line. It asks GitHub for the newest release and answers on the line under the
+          window.</li>
+        <li>On the newest build it says so, and the button stays as it was.</li>
+        <li>When a newer release exists the button turns green and reads <b>Install new update</b>,
+          with the version named on the line underneath.</li>
+      </ul>
+      <h2>Install it</h2>
+      <p>Press the green button and answer <b>Yes</b>. Aviqualizer closes while the setup replaces
+        the files it has open, then opens again on the new version. Presets, theme, bezel metal, dim
+        level and the lyrics it has already fetched all stay: they are kept outside the files being
+        replaced.</p>
+    </div>
+    <div>
+      <h2>The download counts itself out</h2>
+      <p>The line names the release and how much of it has arrived, so a slow connection shows the
+        download moving instead of one <i>Downloading…</i> that sits there until the window
+        disappears. The percentage comes from the size GitHub reports for the file, and it keeps
+        updating until the setup takes over.</p>
+      <div class="card" style="margin-top:12px">
+        <p style="margin:0"><b>One button, two jobs</b><br>
+          <span class="sub">It checks first and installs second: the same control changes its name,
+          its colour and its work once an update is known.</span></p>
+      </div>
+      <h2>By hand</h2>
+      <p>Download <code>AviqualizerSetup.exe</code> from the release page and run it over the
+        installed copy. The setup replaces the app in place; nothing has to be removed first.</p>
+    </div>
+  </div>
+
+  <img class="shot" style="width:800px;margin:16px auto 0" src="img/update-offer.png" alt="Install new update">
+  <p class="caption" style="text-align:center">A newer release is known — the button turns green and names it on the line</p>
+
+  <img class="shot" style="width:800px;margin:14px auto 0" src="img/update-download.png" alt="Downloading an update">
+  <p class="caption" style="text-align:center">While the setup downloads, the same line counts the percentage out</p>
+</section>
+
+<!-- ================= 6 · THE WINDOW ================= -->
+<section class="page" data-page="6">
+  <p class="kicker">Chapter 3</p>
   <h1 style="margin-bottom:10px">The window at a glance</h1>
   <img class="shot" style="width:700px;margin:0 auto" src="img/eq-orange.png" alt="Equalizer tab">
   <div class="cols3" style="margin-top:14px; font-size:11.8px; line-height:1.5">
@@ -354,7 +400,7 @@
       <p><span class="num">7</span><b>Now playing</b> — the bottom bar shows whatever Windows is
         currently playing, with elapsed and total time.</p>
       <p><span class="num">8</span><b>Lyrics</b> — the note symbol at the right of that bar folds the
-        lyric panel out of it; the panel has a page of its own (page 11).</p>
+        lyric panel out of it; the panel has a page of its own (page 12).</p>
       <p class="sub" style="margin-top:8px; font-size:11.5px">The window is draggable by its header; the
         layout is fixed at 1180 × 706, with panels slightly translucent so the carbon texture shows
         through.</p>
@@ -362,9 +408,9 @@
   </div>
 </section>
 
-<!-- ================= 6 · EQUALIZER ================= -->
-<section class="page" data-page="6">
-  <p class="kicker">Chapter 3</p>
+<!-- ================= 7 · EQUALIZER ================= -->
+<section class="page" data-page="7">
+  <p class="kicker">Chapter 4</p>
   <h1>Equalizer tab</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
     <div>
@@ -384,7 +430,7 @@
         sliders, 0 to 10. The first five are stages in the chain and all off at 0; the circular arrow
         in the panel header resets all five. Dim Lights is not a stage — see the strip below.</p>
       <p>The <b>ⓘ</b> beside the Effects heading slides out an explanation of all six sliders without
-        hiding them; it has its own page (page 7).</p>
+        hiding them; it has its own page (page 8).</p>
       <h2>Live spectrum</h2>
       <p>One pillar per equaliser band, mirrored about the centre: <b>16 kHz</b> at both edges, then
         8.64, 4.67, 2.52 and 1.36 kHz, 735, 397, 214 and 116 Hz, with <b>63 Hz</b> meeting in the
@@ -407,9 +453,9 @@
   </div>
 </section>
 
-<!-- ================= 7 · EFFECTS EXPLANATION ================= -->
-<section class="page" data-page="7">
-  <p class="kicker">Chapter 3 · continued</p>
+<!-- ================= 8 · EFFECTS EXPLANATION ================= -->
+<section class="page" data-page="8">
+  <p class="kicker">Chapter 4 · continued</p>
   <h1>The effects explanation</h1>
   <img class="shot" style="width:940px" src="img/eq-help.png" alt="The effects explanation open beside the sliders">
   <p class="caption">The ⓘ opened — card and explanation read as one panel, the sliders still live on
@@ -436,9 +482,9 @@
   </div>
 </section>
 
-<!-- ================= 8 · LIVE SPECTRUM ================= -->
-<section class="page" data-page="8">
-  <p class="kicker">Chapter 3 · continued</p>
+<!-- ================= 9 · LIVE SPECTRUM ================= -->
+<section class="page" data-page="9">
+  <p class="kicker">Chapter 4 · continued</p>
   <h1>The live spectrum</h1>
   <div class="cols2" style="grid-template-columns: 1.45fr 1fr; gap:0 30px">
     <div>
@@ -462,7 +508,7 @@
         steps down one block at a time, so peaks stay legible after the sound has passed.</p>
       <h2>The whole screen</h2>
       <p>Right-click the card instead and the same bars take the entire display, reflected and faded
-        (page 9).</p>
+        (page 10).</p>
     </div>
   </div>
   <div class="tips">
@@ -475,9 +521,9 @@
   </div>
 </section>
 
-<!-- ================= 9 · FULL SCREEN ================= -->
-<section class="page" data-page="9">
-  <p class="kicker">Chapter 3 · continued</p>
+<!-- ================= 10 · FULL SCREEN ================= -->
+<section class="page" data-page="10">
+  <p class="kicker">Chapter 4 · continued</p>
   <h1 style="margin-bottom:12px">Fullscreen Spectrum Wall</h1>
   <div class="cols2" style="grid-template-columns: 1fr 1fr; gap:0 26px">
     <div>
@@ -500,7 +546,7 @@
     <div>
       <h2>Two channels, mirrored</h2>
       <p>The left half is the left channel and the right half the right channel, each in the mirrored
-        band order of page 8: 16 kHz at the outer edges, 63 Hz where the two halves meet, so the bass
+        band order of page 9: 16 kHz at the outer edges, 63 Hz where the two halves meet, so the bass
         joins in the middle of the screen.</p>
       <p>Under the bars' foot a black band separates them from the reflection.</p>
     </div>
@@ -524,9 +570,9 @@
   </div>
 </section>
 
-<!-- ================= 10 · WALL OVERLAYS ================= -->
-<section class="page" data-page="10">
-  <p class="kicker">Chapter 3 · continued</p>
+<!-- ================= 11 · WALL OVERLAYS ================= -->
+<section class="page" data-page="11">
+  <p class="kicker">Chapter 4 · continued</p>
   <h1 style="margin-bottom:8px">Track and lyrics on the wall</h1>
   <p class="sub" style="max-width:980px; margin-bottom:10px">The wall is not bare by default: the
     sleeve, title and artist ride along its top, and the sung line scrolls under the reflection.</p>
@@ -565,9 +611,9 @@
   </div>
 </section>
 
-<!-- ================= 11 · LYRICS ================= -->
-<section class="page" data-page="11">
-  <p class="kicker">Chapter 3 · continued</p>
+<!-- ================= 12 · LYRICS ================= -->
+<section class="page" data-page="12">
+  <p class="kicker">Chapter 4 · continued</p>
   <h1>Lyrics panel</h1>
   <div class="cols2" style="grid-template-columns: 1.45fr 1fr; gap:0 30px">
     <div>
@@ -589,7 +635,7 @@
       <h2>It knows about the spectrum</h2>
       <p>Double-click the spectrum while the lyrics are open and the panel folds away first; collapse
         the spectrum and it comes back if it was open. The full-screen wall carries the same lines
-        (page 10).</p>
+        (page 11).</p>
     </div>
   </div>
   <div class="tips">
@@ -602,9 +648,9 @@
   </div>
 </section>
 
-<!-- ================= 12 · PRESETS ================= -->
-<section class="page" data-page="12">
-  <p class="kicker">Chapter 4</p>
+<!-- ================= 13 · PRESETS ================= -->
+<section class="page" data-page="13">
+  <p class="kicker">Chapter 5</p>
   <h1>Presets and saving one</h1>
   <div class="cols2" style="grid-template-columns: 1.18fr 1fr">
     <div>
@@ -646,9 +692,9 @@
   </div>
 </section>
 
-<!-- ================= 13 · PROCESSING ================= -->
-<section class="page" data-page="13">
-  <p class="kicker">Chapter 5</p>
+<!-- ================= 14 · PROCESSING ================= -->
+<section class="page" data-page="14">
+  <p class="kicker">Chapter 6</p>
   <h1>Processing</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
     <div>
@@ -681,9 +727,9 @@
   </div>
 </section>
 
-<!-- ================= 14 · SETTINGS ================= -->
-<section class="page" data-page="14">
-  <p class="kicker">Chapter 6</p>
+<!-- ================= 15 · SETTINGS ================= -->
+<section class="page" data-page="15">
+  <p class="kicker">Chapter 7</p>
   <h1>Settings &amp; audio routing</h1>
   <div class="cols2" style="grid-template-columns: 1.42fr 1fr">
     <div>
@@ -721,9 +767,9 @@
   </div>
 </section>
 
-<!-- ================= 15 · THEMES ================= -->
-<section class="page" data-page="15">
-  <p class="kicker">Chapter 7</p>
+<!-- ================= 16 · THEMES ================= -->
+<section class="page" data-page="16">
+  <p class="kicker">Chapter 8</p>
   <h1>Colour themes</h1>
   <p class="sub" style="max-width:780px; margin-bottom:14px">Seven marks on the Settings tab, each one
     the app's own glass housing drawn in that palette — the same mark the header, the taskbar and the
@@ -744,9 +790,9 @@
     icon. The carbon background pattern is fixed and looks the same in every theme.</p>
 </section>
 
-<!-- ================= 16 · THE FRAME ================= -->
-<section class="page" data-page="16">
-  <p class="kicker">Chapter 7 · continued</p>
+<!-- ================= 17 · THE FRAME ================= -->
+<section class="page" data-page="17">
+  <p class="kicker">Chapter 8 · continued</p>
   <h1>The window's frame</h1>
   <p class="sub" style="max-width:900px; margin-bottom:14px">The window sits in a three-pixel metal
     bezel: a rim lit along the top lip, dark down the sides, and a corner that catches the same light
@@ -778,9 +824,9 @@
   </div>
 </section>
 
-<!-- ================= 17 · RETRO ================= -->
-<section class="page" data-page="17">
-  <p class="kicker">Chapter 7 · continued</p>
+<!-- ================= 18 · RETRO ================= -->
+<section class="page" data-page="18">
+  <p class="kicker">Chapter 8 · continued</p>
   <h1>The Retro theme</h1>
   <div class="cols2" style="grid-template-columns: 1.5fr 1fr">
     <div>
@@ -825,9 +871,9 @@
     tab's colour rather than the theme's red.</p>
 </section>
 
-<!-- ================= 18 · TRAY + POWER ================= -->
-<section class="page" data-page="18">
-  <p class="kicker">Chapter 8</p>
+<!-- ================= 19 · TRAY + POWER ================= -->
+<section class="page" data-page="19">
+  <p class="kicker">Chapter 9</p>
   <h1>Tray and the power switch</h1>
   <div class="cols2" style="grid-template-columns: 1fr 1fr">
     <div>
@@ -865,9 +911,9 @@
   </div>
 </section>
 
-<!-- ================= 19 · COMPACT MINI-PLAYER ================= -->
-<section class="page" data-page="19">
-  <p class="kicker">Chapter 8 · continued</p>
+<!-- ================= 20 · COMPACT MINI-PLAYER ================= -->
+<section class="page" data-page="20">
+  <p class="kicker">Chapter 9 · continued</p>
   <h1 style="margin-bottom:8px">The compact mini-player</h1>
   <p class="sub" style="max-width:940px; margin-bottom:12px">Collapsed, the window is a single 23 px
     strip — exactly the height of a Windows caption bar — so it can sit on the title bar of whatever
@@ -901,9 +947,9 @@
   </div>
 </section>
 
-<!-- ================= 20 · TROUBLESHOOTING ================= -->
-<section class="page" data-page="20">
-  <p class="kicker">Chapter 9</p>
+<!-- ================= 21 · TROUBLESHOOTING ================= -->
+<section class="page" data-page="21">
+  <p class="kicker">Chapter 10</p>
   <h1>Troubleshooting</h1>
   <table>
     <tr><th style="width:34%">Symptom</th><th>What to do</th></tr>
@@ -940,9 +986,9 @@
   </div>
 </section>
 
-<!-- ================= 21 · FILES / UNINSTALL ================= -->
-<section class="page" data-page="21">
-  <p class="kicker">Chapter 10</p>
+<!-- ================= 22 · FILES / UNINSTALL ================= -->
+<section class="page" data-page="22">
+  <p class="kicker">Chapter 11</p>
   <h1>Files, uninstall and licence</h1>
   <div class="cols2">
     <div>

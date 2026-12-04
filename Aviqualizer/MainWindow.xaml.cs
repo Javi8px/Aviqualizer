@@ -2530,7 +2530,7 @@ namespace Aviqualizer
             }
 
             UpdateButton.IsEnabled = false;
-            ShowStatus("Downloading Aviqualizer " + _updateVersion + "\u2026");
+            ShowStatus(DownloadLine(null));
 
             try
             {
@@ -2540,8 +2540,38 @@ namespace Aviqualizer
                 using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd("Aviqualizer/1.0 (Windows desktop equaliser)");
-                    byte[] bytes = await http.GetByteArrayAsync(_updateUrl);
-                    File.WriteAllBytes(file, bytes);
+
+                    // read the body as it arrives, so the line can count it out; the byte
+                    // array the old call returned only existed once the download was over
+                    using HttpResponseMessage response = await http.GetAsync(
+                        _updateUrl, HttpCompletionOption.ResponseHeadersRead);
+                    response.EnsureSuccessStatusCode();
+
+                    long total = response.Content.Headers.ContentLength ?? 0;
+
+                    using Stream source = await response.Content.ReadAsStreamAsync();
+                    using (FileStream target = new FileStream(file, FileMode.Create,
+                        FileAccess.Write, FileShare.None, 81920, useAsync: true))
+                    {
+                        byte[] buffer = new byte[81920];
+                        long received = 0;
+                        DateTime next = DateTime.UtcNow;
+                        int read;
+
+                        while ((read = await source.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                        {
+                            await target.WriteAsync(buffer, 0, read);
+                            received += read;
+
+                            // a few repaints a second read as smooth; one per chunk is wasteful
+                            if (DateTime.UtcNow < next) continue;
+                            next = DateTime.UtcNow.AddMilliseconds(120);
+
+                            ShowStatus(DownloadLine(total > 0
+                                ? (int)(received * 100 / total)
+                                : (int?)null));
+                        }
+                    }
                 }
 
                 // the setup stops a running copy itself, but this one has to let go of its own DLLs
@@ -2560,6 +2590,19 @@ namespace Aviqualizer
                 UpdateButton.IsEnabled = true;
                 ShowStatus("Could not install the update: " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// The line under the window while the setup is on its way: which release, where from,
+        /// and — once the server says how big it is — how much of it has landed.
+        /// </summary>
+        private string DownloadLine(int? percent)
+        {
+            string line = "Downloading newest version " + _updateVersion + " from GitHub\u2026";
+
+            return percent is int p
+                ? line + " " + Math.Clamp(p, 0, 100) + "%"
+                : line;
         }
 
         /// <summary>The tip jar's address, opened by the Donate button on the Settings page.</summary>
