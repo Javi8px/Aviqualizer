@@ -30,7 +30,8 @@
         <!-- ===== compact bar ===== -->
         <!-- no margin: the themed border is the bar's outer edge, nothing peeks past it -->
         <Border x:Name="CompactLayout" Visibility="Collapsed" CornerRadius="0" UseLayoutRounding="True"
-                Background="#000000" BorderBrush="{DynamicResource CompactFrame}" BorderThickness="1" Margin="0">
+                Background="{DynamicResource ThemePanel}" BorderBrush="{StaticResource BezelBlackRim}"
+                BorderThickness="1" Margin="0">
             <Grid x:Name="CompactBar" Background="Transparent" Margin="8,0,8,0"
                   MouseLeftButtonDown="CompactBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
@@ -49,7 +50,7 @@
                        RenderOptions.BitmapScalingMode="HighQuality"/>
 
                 <Border Grid.Column="1" Width="560" Height="17" Margin="8,0,0,0" CornerRadius="0"
-                        Background="{DynamicResource ThemePanel}" BorderBrush="{DynamicResource CompactFrame}" BorderThickness="1"
+                        Background="{DynamicResource ThemePanel}" BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1"
                         Padding="6,1" ClipToBounds="True" VerticalAlignment="Center">
                     <controls:StereoMeterView x:Name="CompactMeter"/>
                 </Border>

@@ -77,11 +77,19 @@ namespace Aviqualizer
         // the slim bar is showing the line being sung instead of the track
         private bool _compactLyric;
         private readonly List<TextBlock> _compactLyricLines = new();
-        private int _compactLyricRowFirst = -99;   // sheet index of the row's leftmost line
+        private List<string> _compactLyricSheet;   // the sheet the row was laid out from
         private int _compactLyricSung = -99;       // the line the row is holding in the middle
-        private int _compactLyricGlide;            // which glide is the live one
-        private const int CompactLyricRowLines = 4;    // the one before the sung line, it, and two after
         private const double CompactLyricGap = 14;
+
+        /// <summary>The size the row is laid out at: the sung line's own size, which the rest scale down from.</summary>
+        private const double CompactLyricFont = 12;
+
+        /// <summary>
+        /// The scale the lines either side of the sung one are drawn at. The row is measured at the
+        /// sung line's size, so lighting a line up changes no width and the words never shift; the
+        /// rest shrink inside their own place, which also keeps them clear of the larger one.
+        /// </summary>
+        private const double CompactLyricRest = 0.84;
 
         /// <summary>The pace the words fall back to when the sheet has no next line to wait for.</summary>
         private const double CompactLyricSpeed = 700;
@@ -2973,8 +2981,11 @@ namespace Aviqualizer
                 if (spot != null)
                 {
                     // a little longer than the full window, so a long track title fits whole - that
-                    // length was worked out on this screen and kept with it
-                    Width = spot.Width > 1 ? spot.Width : Math.Min(expandedWidth + 160, work.Width - 16);
+                    // length was worked out on this screen and kept with it, but a length from a
+                    // screen that has since been resized still has to fit the one it lands on
+                    Width = spot.Width > 1
+                        ? Math.Min(spot.Width, work.Width - 16)
+                        : Math.Min(expandedWidth + 160, work.Width - 16);
                     Left = spot.Left;
                     Top = spot.Top;
                 }
@@ -3019,7 +3030,10 @@ namespace Aviqualizer
                     chrome.ResizeBorderThickness = new Thickness(7, 0, 7, 0);
 
                 _settings.Compact = true;
-                RememberCompactSpot();
+
+                // the same clamp a drag gets: a spot from a screen that is no longer there - or a
+                // resolution that has changed under it - cannot leave the bar hanging off the edge
+                SnapCompactBar();
 
                 // the bar's lyric line is only kept up to date while the bar is out
                 if (_compactLyric)
@@ -3027,7 +3041,7 @@ namespace Aviqualizer
                     if (_sheet == null && _lyricsKey.Length > 0)
                         _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-                    _compactLyricRowFirst = -99;
+                    _compactLyricSheet = null;
                     _compactLyricSung = -99;
                     UpdateCompactLyric();
                 }
@@ -3090,7 +3104,7 @@ namespace Aviqualizer
             if (lyric && _sheet == null && _lyricsKey.Length > 0)
                 _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-            _compactLyricRowFirst = -99;
+            _compactLyricSheet = null;
             _compactLyricSung = -99;
             UpdateCompactLyric();
         }
@@ -3114,10 +3128,10 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// The words in the bar: one line after another, all set the same, running leftwards at the
-        /// pace the song gives them. The line being sung passes through the middle of the lyric area
-        /// and the next one comes up behind it. A track with nothing to sing leaves the track text up
-        /// rather than an empty strip.
+        /// The words in the bar: the whole sheet on one row, every line of it, running leftwards at the
+        /// pace the song gives them. The line being sung is the one in the middle, lit in the theme's
+        /// accent and set a touch larger than its neighbours. A track with nothing to sing leaves the
+        /// track text up rather than an empty strip.
         /// </summary>
         private void UpdateCompactLyric()
         {
@@ -3134,47 +3148,35 @@ namespace Aviqualizer
             CompactTrack.Visibility = Visibility.Collapsed;
             CompactLyricHost.Visibility = Visibility.Visible;
 
-            if (_lyricIndex != _compactLyricSung) GlideCompactLyric(_lyricIndex);
-        }
+            // a new sheet, or the first one, or every line the cache held at the time
+            if (!ReferenceEquals(_compactLyricSheet, _lyricTexts)) LayCompactLyricSheet();
 
-        /// <summary>
-        /// Moves the row on to the given line: the sung line drifts left out of the bar while the next
-        /// one takes the middle, so the words pass the reading point instead of jumping. A line that
-        /// is not already laid out along the row - a seek, a new sheet - has nothing to glide from
-        /// and is laid out at once.
-        /// </summary>
-        private void GlideCompactLyric(int index)
-        {
-            int token = ++_compactLyricGlide;
-            bool alongRow = _compactLyricSung >= 0
-                && index > _compactLyricSung
-                && index - _compactLyricRowFirst < _compactLyricLines.Count;
+            // one step back is the clock settling on a boundary as the player's position is polled
+            // again, not a move back through the song: the bar keeps the line it is on rather than
+            // flickering between two of them. A jump of more than a line is a seek and is taken.
+            if (_compactLyricSung >= 1 && _lyricIndex == _compactLyricSung - 1) return;
 
-            if (!alongRow)
+            if (_lyricIndex != _compactLyricSung)
             {
-                LayCompactLyricRow(index);
-                return;
+                // a line the row is already on is walked to; a jump - a seek, a new sheet - is taken
+                // as it lies, because there is nothing to walk from
+                bool walk = _compactLyricSung >= 0;
+                _compactLyricSung = _lyricIndex;
+
+                PaintCompactLyricRow(_lyricIndex);
+                CentreCompactLyricRow(walk);
             }
-
-            // the arriving line takes the accent first, then the row carries it to the middle
-            PaintCompactLyricRow(index);
-
-            // landing on it lays the row out again from there: the same words in the same places, with
-            // the line just sung now behind the reading point rather than ahead of it
-            CentreCompactLyricRow(index, true, () =>
-            {
-                if (token == _compactLyricGlide) LayCompactLyricRow(index);
-            });
         }
 
         /// <summary>
-        /// Lays out the row around the sung line - the line before it, itself, and the two after - so
-        /// the sung one can be held in the middle of the bar with the words either side of it.
+        /// Lays the whole sheet out on one row, one line after another. Every line sits at the same
+        /// size: lighting one up is a render transform, so nothing along the row shifts when the song
+        /// moves on.
         /// </summary>
-        private void LayCompactLyricRow(int index)
+        private void LayCompactLyricSheet()
         {
-            _compactLyricRowFirst = Math.Max(0, index - 1);
-            _compactLyricSung = index;
+            _compactLyricSheet = _lyricTexts;
+            _compactLyricSung = -99;
 
             CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
             CompactLyricShift.X = 0;
@@ -3182,19 +3184,17 @@ namespace Aviqualizer
             CompactLyricRows.Children.Clear();
             _compactLyricLines.Clear();
 
-            for (int i = 0; i < CompactLyricRowLines; i++)
+            foreach (string words in _lyricTexts)
             {
-                int at = _compactLyricRowFirst + i;
-                bool has = at < _lyricTexts.Count;
-
                 var line = new TextBlock
                 {
-                    Text = has ? _lyricTexts[at] : string.Empty,
-                    FontSize = 10,
+                    Text = words,
+                    FontSize = CompactLyricFont,
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.NoWrap,
                     Margin = new Thickness(0, 0, CompactLyricGap, 0),
-                    Visibility = has ? Visibility.Visible : Visibility.Collapsed
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = new ScaleTransform(CompactLyricRest, CompactLyricRest)
                 };
 
                 line.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextBright");
@@ -3202,69 +3202,70 @@ namespace Aviqualizer
                 CompactLyricRows.Children.Add(line);
                 _compactLyricLines.Add(line);
             }
-
-            PaintCompactLyricRow(index);
-            CentreCompactLyricRow(index, false);
         }
 
         /// <summary>
-        /// Every line is set the same, bright and unfaded: the row reads as one strip of words passing
-        /// the bar, and which line is being sung is told by where it is, not by how it is painted.
+        /// The sung line takes the theme's accent and a size up; the rest stay bright and plain, so the
+        /// strip still reads as a lyric line rather than a caption.
         /// </summary>
         private void PaintCompactLyricRow(int index)
         {
-            foreach (TextBlock line in _compactLyricLines)
+            for (int i = 0; i < _compactLyricLines.Count; i++)
             {
-                line.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextBright");
-                line.FontWeight = FontWeights.Normal;
-                line.FontSize = 10;
-                line.Opacity = 1;
+                TextBlock line = _compactLyricLines[i];
+                bool singing = i == index;
+
+                line.SetResourceReference(TextBlock.ForegroundProperty,
+                    singing ? "ThemeAccentStrong" : "ThemeTextBright");
+
+                // a transform, not a font size: the row keeps its measurements, so the words either
+                // side of the sung line do not jump when it lights up
+                line.RenderTransform = singing
+                    ? Transform.Identity
+                    : new ScaleTransform(CompactLyricRest, CompactLyricRest);
             }
         }
 
         /// <summary>
-        /// Slides the row until the line being sung sits in the middle of the bar, taking exactly as
-        /// long as the song gives that line: the words move at the pace they are sung, continuously,
-        /// so the strip is still travelling when the next line is due rather than arriving early and
-        /// waiting. The tune quickens, the strip quickens with it.
+        /// Puts the line being sung in the middle of the bar as its turn begins, then lets the row drift
+        /// left for exactly as long as the song gives that line, so the words move at the pace they are
+        /// sung and the next line reaches the middle just as it starts. The tune quickens, the strip
+        /// quickens with it.
         /// </summary>
-        private void CentreCompactLyricRow(int index, bool animate, Action done = null)
+        private void CentreCompactLyricRow(bool animate)
         {
+            int index = _compactLyricSung;
+            if (index < 0 || index >= _compactLyricLines.Count) return;
+
             CompactLyricRows.UpdateLayout();
 
-            // read the live position before the running glide is cleared off the transform
-            double from = CompactLyricShift.X;
+            double here = CompactLyricTarget(index);
+            double next = index + 1 < _compactLyricLines.Count ? CompactLyricTarget(index + 1) : here;
+
             CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
-            CompactLyricShift.X = from;
+            CompactLyricShift.X = here;
 
-            double before = 0;
-            for (int i = 0; i < _compactLyricLines.Count && _compactLyricRowFirst + i < index; i++)
-                before += LineWidth(_compactLyricLines[i]) + CompactLyricGap;
-
-            int slot = index - _compactLyricRowFirst;
-            double width = slot >= 0 && slot < _compactLyricLines.Count ? LineWidth(_compactLyricLines[slot]) : 0;
-            double target = Math.Max(0, (CompactLyricHost.ActualWidth - width) / 2) - before;
-
-            if (!animate || Math.Abs(target - from) < 0.5)
-            {
-                CompactLyricShift.X = target;
-                done?.Invoke();
-                return;
-            }
-
-            // the line is on screen for exactly as long as it is sung, so the strip crosses the middle
-            // at the pace of the song. The last line of a sheet has nothing following it to pace by.
+            // the last line of a sheet has nothing following it to pace by, so it is simply held
             double seconds = NextLyricIn(index) / 1000;
-            if (seconds <= 0) seconds = Math.Abs(target - from) / CompactLyricSpeed;
+            if (!animate || seconds <= 0 || Math.Abs(next - here) < 0.5) return;
 
             // a long gap between lines would leave the strip all but stalled for a minute
             seconds = Math.Min(Math.Max(seconds, 0.06), 10);
 
-            // no easing at all: the words hold one speed from the first pixel to the last
-            var move = new DoubleAnimation(from, target, TimeSpan.FromSeconds(seconds));
+            // no easing at all: the words hold one speed from the first pixel to the last, and land on
+            // the next line's middle precisely as it comes due
+            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty,
+                new DoubleAnimation(here, next, TimeSpan.FromSeconds(seconds)));
+        }
 
-            move.Completed += (_, __) => done?.Invoke();
-            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, move);
+        /// <summary>The row offset that puts one line's middle at the middle of the bar.</summary>
+        private double CompactLyricTarget(int index)
+        {
+            double before = 0;
+            for (int i = 0; i < index; i++) before += LineWidth(_compactLyricLines[i]) + CompactLyricGap;
+
+            double width = LineWidth(_compactLyricLines[index]);
+            return Math.Max(0, (CompactLyricHost.ActualWidth - width) / 2) - before;
         }
 
         /// <summary>How long until the next line is due, in milliseconds; 0 when nothing follows.</summary>
@@ -3293,7 +3294,7 @@ namespace Aviqualizer
             if (!_compact || !e.WidthChanged) return;
 
             // the reading point is the middle of the words, which has just moved
-            if (_compactLyricSung >= 0) CentreCompactLyricRow(_compactLyricSung, false);
+            CentreCompactLyricRow(false);
 
             _compactSave.Stop();
             _compactSave.Start();
