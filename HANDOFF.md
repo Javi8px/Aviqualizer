@@ -1,22 +1,28 @@
 # Aviqualizer — handoff notes (continue after restart)
 
-Last updated: 2026-12-03 (1.1: mirrored ten-band spectrum, full-screen visualiser, manual rebuilt, release v1.1)
+Last updated: 2026-12-04 (1.2.1: routing tick + inline help sheet, both manual editions, screenshot mirror)
 
 ## Where things stand
 
-Everything is shipped and nothing is pending. App 1.1.0 is built, installed and running (Orange,
-Equalizer tab); `dist/AviqualizerSetup.exe` (9.88 MB) is rebuilt from the same source; the manual is
-reprinted (19 pages A4 landscape, `Aviqualizer-Manual-Landscape.pdf`, 4.58 MB, portrait edition deleted);
-and the work is committed and pushed — branch `source`, tag `v1.1`, GitHub release with the setup EXE
-attached. Items 140-141 below cover this session.
+Everything is shipped and nothing is pending. App 1.2.1 is built, installed and running (Orange,
+Equalizer tab); `dist/AviqualizerSetup.exe` (10.9 MB) is rebuilt from the same source and was run over
+the existing install, so every file in `C:\Program Files\Aviqualizer` reports 1.2.1; the manual is
+printed in two editions — `Aviqualizer-Manual-Landscape-Dark.pdf` (4,392,219 bytes) and
+`Aviqualizer-Manual-Landscape-Light.pdf` (4,353,117 bytes), both 21 pages; and the work is committed on
+branch `source`. Release v1.2.1 carries the setup and both PDFs. Items 148-153 below cover this
+session.
 
 - App source: `Aviqualizer/` (WPF, .NET 10, Oxanium, orange OLED theme, fixed-size window).
 - Installer: `Installer/AviqualizerSetup/` → `dist/AviqualizerSetup.exe` (9.86 MB single file with the
   VB-CABLE pack embedded, WinForms, self-elevating). The .ico is 381 KB.
-- Installed copy: `C:\Program Files\Aviqualizer`, DisplayName "Aviqualizer" (mixed case),
-  Start-menu + desktop shortcuts, uninstall entry under `HKLM\...\Uninstall\Aviqualizer`.
-- Autostart: `HKCU\...\Run\Aviqualizer` = `"C:\Program Files\Aviqualizer\Aviqualizer.exe" --tray`,
-  so logon puts the app in the notification area, no window. `App.OnStartup` reads the switch,
+- Installed copy: `C:\Program Files\Aviqualizer`, DisplayName "Aviqualizer" (mixed case), uninstall
+  entry under `HKLM\...\Uninstall\Aviqualizer` (DisplayVersion 1.2.1). The Start-menu shortcut lives in
+  the all-users folder, `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Aviqualizer\`; there is
+  **no** desktop shortcut (the reinstall left that option unticked).
+- Autostart: the Run value is **not set** right now (`HKCU\...\Run` has no Aviqualizer value), so the
+  app does not start with Windows. When it is set it reads
+  `"C:\Program Files\Aviqualizer\Aviqualizer.exe" --tray`, and logon puts the app in the notification
+  area with no window. `App.OnStartup` reads the switch,
   `MainWindow.StartInTray` calls `EnsureHandle()` (fires `SourceInitialized`, which creates the
   tray icon) and starts the engine without showing. Normal launch opens the window; the tray
   icon reopens it (`ShowFromTray` restores `ShowInTaskbar`).
@@ -1896,6 +1902,67 @@ In this folder (paths with spaces, so keep the quoting):
      `cdea3e9` (manual + 1.1.0), tag `v1.1`, release <https://github.com/Weravi/Aviqualizer/releases/tag/v1.1>
      with `AviqualizerSetup.exe` (10,355,886 bytes) attached.
 
+148. **Routing row, inline help, green ink (1.2.1).** The Start/Stop routing buttons became one tick,
+     `RouteCheck` ("Route through cable"), with `_updatingRoute` guarding the programmatic sets; the
+     Build-a-cable button became `CableLink`, a hyperlink to `vb-audio.com/Cable` whose hint prints on the
+     page's bottom line (the rubber tooltip was moved to the wrapping `TextBlock`, because the balloon
+     killer only covers `FrameworkElement`). The ⓘ beside the **Audio routing** heading toggles
+     `RoutingHelpPanel` — an in-code overlay in `Grid.Row="0"`, `MaxWidth 832`, stretched, outlined with
+     `BezelBlackRim`, kept above the footer row — and `MainWindow_PreviewMouseDown` closes it on a click
+     outside (it ignores clicks inside the sheet and on the ⓘ). No `MessageBox` and no WPF balloons are
+     left in Settings. `Theme.PillInkColour()` / `InstTheme.PillInk` give the Green palette black button
+     and tick ink; the bezel chips glow with a blurred copy of their own housing outline
+     (`ChipState.Glow`, `ChipHoverRim`) instead of growing a ring.
+
+149. **The manual's wall page, and "playback buttons".** The two fullscreen pictures on page 9 are now
+     the page-10 framing with both wall switches off: captured at 3440 × 1440, cropped
+     `-x 557 -y 17 -w 2329 -h 1300 -zoom 0.3877` → 903 × 504 (the small "both off" thumbnail on page 10
+     is the same crop at `-zoom 0.19923` → 464 × 259). The section heading "Bare transport symbols" reads
+     **Playback buttons**, with the prose, the Retro caption and the "Nothing to hover" card reworded to
+     match. `.tmp-shot/music.ps1` renders the bed that replaced the old square tone: ten log-spaced bands
+     whose levels swing over ~26 dB on two slow clocks each (plus a kick on the bass bands), rendered in
+     C# because a PowerShell sample loop is far too slow. `.tmp-shot/wallframes.ps1` opens the wall and
+     captures N frames; `wallscore.ps1` measures each pillar's top; `sheet.ps1` builds a contact sheet;
+     `findcrop.ps1` recovers the exact crop/zoom an old manual image was made with by comparing it to the
+     raw full-screen capture.
+
+150. **Light-paper edition.** `manual/manual.html?light` adds `html.light` to the root before parse, and a
+     scoped `html.light .page:not(.cover) …` block inks every page after the cover for paper (white page,
+     `#17130F` text, `#BB5A00` accent, `#FBF8F3` cards, `#E7DFD4` hairlines, light code chips, softer image
+     shadows, deeper `#0C7A05/#98700A/#C11400` LED names). The cover is untouched: its rendered PNG is
+     byte-identical in both editions (md5 checked). Inline `style="color:#FF8A22"` spans became `.hl`, the
+     three LED bolds became `.led-green/-amber/-red`, so the light sheet can retint them. Printed by
+     `print-cdp.ps1 -url "…manual.html?light"`; the dark edition is the same source without the query.
+     Asset names now pair: `Aviqualizer-Manual-Landscape-Dark.pdf` and `-Light.pdf` (the old
+     `…-Landscape.pdf` was renamed with `git mv` and deleted from the release).
+
+151. **Screenshots reference folder that keeps itself in step.** `Aviqualizer/Assets/Screenshots/` holds a
+     copy of every image `manual.html` loads (31 PNGs) plus a README. `manual/sync-screenshots.ps1` reads the
+     `src="img/…"` references, copies what is new or changed (hash compared), deletes copies the page no
+     longer loads, and fails with the filename if the page points at a missing image.
+     `.githooks/pre-commit` runs it whenever a commit touches `manual/` and stages the result; it is enabled
+     per clone with `git config core.hooksPath .githooks` (set here). The PDF print script calls the mirror
+     too. Neither the app's csproj nor the setup project globs `Assets/`, so the folder is never packed —
+     verified: build 0 warnings / 0 errors, no new output files.
+
+152. **Release v1.2.1 and the uniform install.** Tag `v1.2.1` sits on `37cd61d`; the four commits after it
+     are documentation only (`4f5378c` light edition, `4691b04` bare wall page, `84da448` Dark rename,
+     `8d3c771` screenshot mirror). Release assets: `AviqualizerSetup.exe` (10,908,846),
+     `Aviqualizer-Manual-Landscape-Dark.pdf` (4,392,219), `Aviqualizer-Manual-Landscape-Light.pdf`
+     (4,353,117). Reinstalling `dist/AviqualizerSetup.exe` with **all four options unticked** left the
+     machine as it was — no desktop link, no Run value, the cable detected and left alone — and made the
+     install folder uniform (`Aviqualizer.exe`, `Aviqualizer.dll`, `Uninstall.exe` all 1.2.1, uninstall
+     entry DisplayVersion 1.2.1). Setup clicks used for this, on the 660 × 592 window: option rows at
+     x 36, y 198 / 222 / 250 / 278; **Install** at (537, 355); close at (630, 32).
+
+153. **The working folder as of this handoff.** Root holds only `Aviqualizer/`, `Installer/`, `manual/`,
+     `dist/`, the two manual PDFs and the four documents. Five loose images from the first release
+     (`background.jpg`, `land-preview.png`, `landscape background.jpeg`, `new logo.jpeg`,
+     `new tray logo.png`) were deleted by the user and are unreferenced anywhere. `.tmp-shot/` (capture
+     harness) and `.tmp-manual/` (print scripts, page renders) are gitignored scratch — recreate them from
+     this file if they are gone. There is no test project: verification is the clean Release build plus
+     live-app checks.
+
 ## Build / run reminders
 
 - **Never close the user's running app.** The user asked for this explicitly after repeated restarts.
@@ -1936,4 +2003,5 @@ In this folder (paths with spaces, so keep the quoting):
 - `Aviqualizer/Assets/`: `av-wordmark.png`, `av-icon.png`, `aviqualizer.ico`,
   `Fonts/Oxanium-*.ttf` (+ `OFL.txt`, required by the licence).
 
-No git repository here; everything is uncommitted working files.
+Git: branch `source`, remote `origin` (which redirects to `github.com/Javi8px/Aviqualizer`), working
+history in `CHAT_LOG.md` and the numbered items above.

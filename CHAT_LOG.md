@@ -199,3 +199,58 @@ This session picked up the full-screen visualiser and carried it through to a pu
 - Manual: edit `manual/manual.html`, shoot into `manual/img/` at the window's own 1180 × 706 bounds,
   then print through the CDP script (headless `--print-to-pdf` is dead on this machine — recipe in
   HANDOFF 141).
+
+## Session — 4 December 2026 (routing tick, 1.2.1, two manual editions, screenshot mirror)
+
+This session finished 1.2.1: the Settings tidy-up, the manual reshoot, a light-paper edition of the
+manual, and the tooling that keeps the manual's pictures together. It ended by reinstalling 1.2.1 so the
+installed folder matches the release, and by saving this entry for the next version.
+
+**What the user asked for, in order**
+
+1. "Use a checkbox for Stop Routing option, instead of the How Routing works button, put the info symbol
+   behind the Audio Routing header text."
+2. "Instead of get vb-cable button, make this a hyperlink to their website."
+3. "Instead of this popup, use the ui at the bottom just like other hovering texts" — no WPF balloons left
+   anywhere in the app.
+4. Turn that help into a sheet over the Settings page: same theme text colour, ⓘ toggles it, click anywhere
+   outside closes it, and it may cover the whole settings column (panel outline colours) but never the
+   Check-for-updates and Donate buttons.
+5. Green theme only: the filled buttons and tick boxes go from white to black ink.
+6. Refresh the manual's screenshots with the red blocks lit (app and compact bar), include the new bezel
+   frames, commit, bump to 1.2.1, make the installer look like the app, push release 1.2.1.
+7. "Change the text bare transport symbols into Playback buttons", and redo the two spectrum-wall
+   screenshots — "too many blocks, should look more natural with some bars high and some lower".
+8. Make a light-mode manual on white paper, keep the first cover intact, keep the dark one, and upload the
+   light variant to GitHub.
+9. Rename the dark manual with a `-Dark` suffix so it matches `-Light`.
+10. Put every screenshot the manual uses into a `Screenshots` folder under the assets folder.
+11. Keep that folder in sync automatically whenever the manual's images are regenerated.
+12. Reinstall 1.2.1 from `dist` so the installed folder is uniform.
+13. Save the chat/project so it can be picked up for a new version.
+
+**Where it stands**
+
+- App and setup at 1.2.1; the install folder is uniform 1.2.1 (`Aviqualizer.exe`, `Aviqualizer.dll`,
+  `Uninstall.exe`), uninstall entry DisplayVersion 1.2.1, no desktop shortcut, no Run value, Start-menu
+  shortcut in the all-users ProgramData folder. App left running on Orange, both wall switches on.
+- Manual: 21 pages in two editions from one source — `Aviqualizer-Manual-Landscape-Dark.pdf`
+  (4,392,219 bytes) and `Aviqualizer-Manual-Landscape-Light.pdf` (4,353,117 bytes), the light one built
+  from `manual.html?light`.
+- `Aviqualizer/Assets/Screenshots/` mirrors the 31 images the manual prints, kept current by
+  `manual/sync-screenshots.ps1`, a pre-commit hook (`.githooks`, enabled with `core.hooksPath`) and the
+  print script.
+- Git: `source` holds `4f5378c`, `4691b04`, `84da448`, `8d3c771` on top of the 1.2.1 cut; tag `v1.2.1` is
+  on `37cd61d`. Release assets: setup 10,908,846, Dark PDF, Light PDF.
+- Root cleaned by the user: five loose images from the first release removed, none referenced.
+
+**To continue with a new version**
+
+- Bump `<Version>` in `Aviqualizer/Aviqualizer.csproj` and `Installer/AviqualizerSetup/AviqualizerSetup.csproj`,
+  `SetupEngine.DisplayVersion` (and any `FileVersion` stamp), the manual cover/colophon strings and
+  `RELEASE_NOTES.md`; then rebuild the app, `Installer/build-setup.ps1`, and reinstall from `dist` with the
+  four options unticked if the machine should stay as it is.
+- Reprint both PDFs (`.tmp-manual/print-cdp.ps1`, once plain and once with `-url "…manual.html?light"`), run
+  `manual/sync-screenshots.ps1`, and attach both PDFs plus the setup to the new release.
+- Capture harness lives in the gitignored `.tmp-shot/` (`music.ps1`, `playwav.ps1`, `wallframes.ps1`,
+  `wallscore.ps1`, `sheet.ps1`, `avq.ps1`); HANDOFF items 148-153 describe what each one does.
