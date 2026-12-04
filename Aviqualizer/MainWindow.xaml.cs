@@ -81,15 +81,11 @@ namespace Aviqualizer
         private int _compactLyricSung = -99;       // the line the row is holding in the middle
         private const double CompactLyricGap = 14;
 
-        /// <summary>The size the row is laid out at: the sung line's own size, which the rest scale down from.</summary>
+        /// <summary>The size every line of the row is set at, sung or not.</summary>
         private const double CompactLyricFont = 12;
 
-        /// <summary>
-        /// The scale the lines either side of the sung one are drawn at. The row is measured at the
-        /// sung line's size, so lighting a line up changes no width and the words never shift; the
-        /// rest shrink inside their own place, which also keeps them clear of the larger one.
-        /// </summary>
-        private const double CompactLyricRest = 0.84;
+        /// <summary>How many pixels the words take to fade out at either end of the bar.</summary>
+        private const double CompactLyricFade = 30;
 
         /// <summary>The pace the words fall back to when the sheet has no next line to wait for.</summary>
         private const double CompactLyricSpeed = 700;
@@ -3147,6 +3143,7 @@ namespace Aviqualizer
 
             CompactTrack.Visibility = Visibility.Collapsed;
             CompactLyricHost.Visibility = Visibility.Visible;
+            UpdateCompactLyricFade();
 
             // a new sheet, or the first one, or every line the cache held at the time
             if (!ReferenceEquals(_compactLyricSheet, _lyricTexts)) LayCompactLyricSheet();
@@ -3169,9 +3166,9 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// Lays the whole sheet out on one row, one line after another. Every line sits at the same
-        /// size: lighting one up is a render transform, so nothing along the row shifts when the song
-        /// moves on.
+        /// Lays the whole sheet out on one row, one line after another, every line at the same size.
+        /// Which one is being sung is told by its colour alone, so nothing along the row shifts or
+        /// resizes as the song moves on.
         /// </summary>
         private void LayCompactLyricSheet()
         {
@@ -3192,9 +3189,7 @@ namespace Aviqualizer
                     FontSize = CompactLyricFont,
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.NoWrap,
-                    Margin = new Thickness(0, 0, CompactLyricGap, 0),
-                    RenderTransformOrigin = new Point(0.5, 0.5),
-                    RenderTransform = new ScaleTransform(CompactLyricRest, CompactLyricRest)
+                    Margin = new Thickness(0, 0, CompactLyricGap, 0)
                 };
 
                 line.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextBright");
@@ -3205,24 +3200,15 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// The sung line takes the theme's accent and a size up; the rest stay bright and plain, so the
-        /// strip still reads as a lyric line rather than a caption.
+        /// The sung line takes the theme's accent; the rest stay bright. Only the colour changes, so
+        /// the words neither shift nor grow as the highlight travels along the row.
         /// </summary>
         private void PaintCompactLyricRow(int index)
         {
             for (int i = 0; i < _compactLyricLines.Count; i++)
             {
-                TextBlock line = _compactLyricLines[i];
-                bool singing = i == index;
-
-                line.SetResourceReference(TextBlock.ForegroundProperty,
-                    singing ? "ThemeAccentStrong" : "ThemeTextBright");
-
-                // a transform, not a font size: the row keeps its measurements, so the words either
-                // side of the sung line do not jump when it lights up
-                line.RenderTransform = singing
-                    ? Transform.Identity
-                    : new ScaleTransform(CompactLyricRest, CompactLyricRest);
+                _compactLyricLines[i].SetResourceReference(TextBlock.ForegroundProperty,
+                    i == index ? "ThemeAccentStrong" : "ThemeTextBright");
             }
         }
 
@@ -3238,6 +3224,7 @@ namespace Aviqualizer
             if (index < 0 || index >= _compactLyricLines.Count) return;
 
             CompactLyricRows.UpdateLayout();
+            UpdateCompactLyricFade();
 
             double here = CompactLyricTarget(index);
             double next = index + 1 < _compactLyricLines.Count ? CompactLyricTarget(index + 1) : here;
@@ -3256,6 +3243,27 @@ namespace Aviqualizer
             // the next line's middle precisely as it comes due
             CompactLyricShift.BeginAnimation(TranslateTransform.XProperty,
                 new DoubleAnimation(here, next, TimeSpan.FromSeconds(seconds)));
+        }
+
+        /// <summary>
+        /// Both ends of the bar fade: the line already sung leaves by the spectrum, the line to come
+        /// arrives from the right, and neither is sliced off mid-letter. The fade is a fixed number of
+        /// pixels, so it stays where it is however long the bar is pulled out.
+        /// </summary>
+        private void UpdateCompactLyricFade()
+        {
+            double width = CompactLyricHost.ActualWidth;
+            if (width < 1) return;
+
+            double fade = Math.Min(CompactLyricFade, width / 3) / width;
+
+            var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+            mask.GradientStops.Add(new GradientStop(Colors.White, fade));
+            mask.GradientStops.Add(new GradientStop(Colors.White, 1 - fade));
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
+
+            CompactLyricHost.OpacityMask = mask;
         }
 
         /// <summary>The row offset that puts one line's middle at the middle of the bar.</summary>
@@ -3293,7 +3301,8 @@ namespace Aviqualizer
         {
             if (!_compact || !e.WidthChanged) return;
 
-            // the reading point is the middle of the words, which has just moved
+            // the reading point is the middle of the words, and both fades, have just moved
+            UpdateCompactLyricFade();
             CentreCompactLyricRow(false);
 
             _compactSave.Stop();

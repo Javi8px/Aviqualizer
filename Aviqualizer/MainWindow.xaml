@@ -59,7 +59,8 @@
                      One click on this space swaps the track for the line being sung and back; the
                      click is taken here so it can neither start a drag nor count towards the
                      double-click that reopens the full window. -->
-                <Grid x:Name="CompactNowPlaying" Grid.Column="2" Margin="20,0,28,0"
+                <!-- flush with the spectrum: the words leave the bar exactly where the meters stop -->
+                <Grid x:Name="CompactNowPlaying" Grid.Column="2" Margin="8,0,28,0"
                       VerticalAlignment="Center" Background="Transparent"
                       ToolTip="Click for the line being sung"
                       MouseLeftButtonDown="CompactNowPlaying_MouseLeftButtonDown">
