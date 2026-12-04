@@ -14,7 +14,7 @@ Silent switches: `AviqualizerSetup.exe /install [folder] /silent /cable /desktop
 
 ## What it does
 
-10-band graphic EQ, Clarity, Ambience, Surround Sound, Bass Boost and Dynamic Boost with a look-ahead limiter, volume leveling, master gain, balance, seven colour themes, live spectrum, tray and compact modes, built-in and saved presets.
+10-band graphic EQ, Clarity, Ambience, Surround Sound, Bass Boost and Dynamic Boost with a look-ahead limiter, volume leveling, master gain, balance, seven colour themes; one of the themes is a special styled Retro theme in green, amber and red. live spectrum, tray and compact modes, built-in and saved presets. Full screen spectrum bars mirroring down your screen, with or without a Now Playing bar and Lyrics. Collapsible slim Compact mini player, with two horizontal stereo spectrum bars and a Now Playing bar which fits on your windows caption fence at the top of the screen, always on top. 
 
 ## Requirements
 
