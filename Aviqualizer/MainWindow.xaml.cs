@@ -16,6 +16,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Aviqualizer.Audio;
@@ -75,7 +76,15 @@ namespace Aviqualizer
 
         // the slim bar is showing the line being sung instead of the track
         private bool _compactLyric;
-        private string _compactLyricText = string.Empty;
+        private readonly List<TextBlock> _compactLyricLines = new();
+        private int _compactLyricFirst = -99;      // sheet index of the row's leftmost line
+        private int _compactLyricGlide;            // which glide is the live one
+        private const int CompactLyricRowLines = 3;
+        private const double CompactLyricGap = 14;
+        private const double CompactLyricFont = 12;
+
+        // a resize drag fires far more size changes than the settings file wants
+        private readonly DispatcherTimer _compactSave = new() { Interval = TimeSpan.FromMilliseconds(400) };
         private double _lyricsViewport = -1;
         private string _trackTitle = string.Empty;
         private string _trackArtist = string.Empty;
@@ -244,8 +253,16 @@ namespace Aviqualizer
 
             // the bar comes back showing whichever of the track and the line being sung was up
             _compactLyric = _settings.CompactLyric;
-            CompactTrack.Visibility = _compactLyric ? Visibility.Collapsed : Visibility.Visible;
-            CompactLyric.Visibility = _compactLyric ? Visibility.Visible : Visibility.Collapsed;
+            SetCompactLyricShown(_compactLyric);
+
+            // pulling the bar wider by its sides is only remembered once the hand stops
+            _compactSave.Tick += (_, __) =>
+            {
+                _compactSave.Stop();
+                RememberCompactSpot();
+            };
+
+            SizeChanged += CompactBar_SizeChanged;
 
             PreviewKeyDown += MainWindow_PreviewKeyDown;
             Loaded += OnLoaded;
@@ -1436,8 +1453,8 @@ namespace Aviqualizer
                 if (open) return;
 
                 LyricsPanel.Visibility = Visibility.Collapsed;
-                // the wall borrows the same clock: keep it running while it is up
-                if (_fullSpectrum == null) _lyricTimer.Stop();
+                // the wall and the bar borrow the same clock: keep it running while they are up
+                UpdateLyricTimer();
             };
 
             // the cards fade out as the sheet rises and disappear once the sheet has landed; on the
@@ -2739,10 +2756,10 @@ namespace Aviqualizer
             full.Closed += (_, __) =>
             {
                 _fullSpectrum = null;
-                if (!_lyricsOpen) _lyricTimer.Stop();
+                UpdateLyricTimer();
             };
             _fullSpectrum = full;
-            if (!_lyricTimer.IsEnabled) _lyricTimer.Start();
+            UpdateLyricTimer();
 
             // the first frame is drawn from the live bars, so the window opens already full
             if (_engine.Spectrum != null)
@@ -2989,6 +3006,15 @@ namespace Aviqualizer
 
                 Topmost = true;
                 SetWindowRounding(false);
+
+                // the bar is pulled wider by its left and right edges, never by its ends: the strip
+                // is only 23 px tall, and a top or bottom grab would leave nothing to drag it by. The
+                // words take the extra room; the spectrum keeps its length.
+                MinWidth = 1000;
+                ResizeMode = ResizeMode.CanResize;
+                if (WindowChrome.GetWindowChrome(this) is WindowChrome chrome)
+                    chrome.ResizeBorderThickness = new Thickness(7, 0, 7, 0);
+
                 _settings.Compact = true;
                 RememberCompactSpot();
 
@@ -2998,13 +3024,25 @@ namespace Aviqualizer
                     if (_sheet == null && _lyricsKey.Length > 0)
                         _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-                    _compactLyricText = string.Empty;
+                    _compactLyricFirst = -99;
                     UpdateCompactLyric();
                 }
+
+                // the bar reads the clock from the same timer the panel and the wall use
+                UpdateLyricTimer();
             }
             else
             {
                 _compact = false;
+                UpdateLyricTimer();
+
+                // the full window is a fixed size again, resize handle and all
+                _compactSave.Stop();
+                ResizeMode = ResizeMode.NoResize;
+                MinWidth = 0;
+                if (WindowChrome.GetWindowChrome(this) is WindowChrome chrome)
+                    chrome.ResizeBorderThickness = new Thickness(0);
+
                 CompactLayout.Visibility = Visibility.Collapsed;
                 FullLayout.Visibility = Visibility.Visible;
                 CornerLip.Visibility = _settings.MetalFrame ? Visibility.Visible : Visibility.Collapsed;
@@ -3041,43 +3079,160 @@ namespace Aviqualizer
             _settings.CompactLyric = lyric;
             _settings.Save();
 
-            CompactLyric.Visibility = lyric ? Visibility.Visible : Visibility.Collapsed;
-            CompactTrack.Visibility = lyric ? Visibility.Collapsed : Visibility.Visible;
+            SetCompactLyricShown(lyric);
+            UpdateLyricTimer();
 
             // a track that was only ever asked for its title wants its lines now
             if (lyric && _sheet == null && _lyricsKey.Length > 0)
                 _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-            _compactLyricText = string.Empty;
+            _compactLyricFirst = -99;
             UpdateCompactLyric();
         }
 
+        private void SetCompactLyricShown(bool lyric)
+        {
+            CompactLyricHost.Visibility = lyric ? Visibility.Visible : Visibility.Collapsed;
+            CompactTrack.Visibility = lyric ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         /// <summary>
-        /// The line being sung, alone, in the bar. A track with nothing to sing (instrumental, no
-        /// synced lyrics, still looking) leaves the track text up rather than a blank space.
+        /// The lyric clock runs while something is showing the words - the panel, the full-screen
+        /// wall, or the bar - and stops once nothing is.
+        /// </summary>
+        private void UpdateLyricTimer()
+        {
+            bool wanted = _lyricsOpen || _fullSpectrum != null || (_compact && _compactLyric);
+
+            if (wanted && !_lyricTimer.IsEnabled) _lyricTimer.Start();
+            else if (!wanted && _lyricTimer.IsEnabled) _lyricTimer.Stop();
+        }
+
+        /// <summary>
+        /// The words in the bar. The line being sung sits at the left of the lyric area in the theme's
+        /// accent, the lines to come trailing after it, faded: a longer bar simply shows more of them.
+        /// A track with nothing to sing (instrumental, no synced lyrics, still looking) leaves the
+        /// track text up rather than an empty strip.
         /// </summary>
         private void UpdateCompactLyric()
         {
             if (!_compactLyric) return;
 
-            string line = _lyricIndex >= 0 && _lyricIndex < _lyricTexts.Count ? _lyricTexts[_lyricIndex] : null;
-
-            if (string.IsNullOrWhiteSpace(line))
-                line = (CompactTitleRun.Text ?? string.Empty) + (CompactArtistRun.Text ?? string.Empty);
-
-            if (line == _compactLyricText) return;
-            _compactLyricText = line;
-            CompactLyric.Text = line;
-
-            // the new line arrives the way it does on the wall
-            CompactLyric.BeginAnimation(UIElement.OpacityProperty, null);
-            CompactLyric.Opacity = 1;
-            CompactLyric.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation
+            if (_lyricIndex < 0 || _lyricIndex >= _lyricTexts.Count)
             {
-                From = 0.4,
-                Duration = TimeSpan.FromMilliseconds(200),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            });
+                CompactLyricHost.Visibility = Visibility.Collapsed;
+                CompactTrack.Visibility = Visibility.Visible;
+                _compactLyricFirst = -99;
+                return;
+            }
+
+            CompactTrack.Visibility = Visibility.Collapsed;
+            CompactLyricHost.Visibility = Visibility.Visible;
+
+            if (_lyricIndex != _compactLyricFirst) GlideCompactLyric(_lyricIndex);
+        }
+
+        /// <summary>
+        /// Moves the row on to the given line. A line already laid out further along the row is
+        /// reached by gliding, so the words travel past the reading point and the next line arrives
+        /// where the sung one stood, faded, before it lights up. A jump - a seek, a new sheet - has
+        /// nothing to glide from and is laid out at once.
+        /// </summary>
+        private void GlideCompactLyric(int index)
+        {
+            int token = ++_compactLyricGlide;
+            int ahead = index - _compactLyricFirst;
+
+            if (!(_compactLyricFirst >= 0 && ahead > 0 && ahead < CompactLyricRowLines))
+            {
+                LayCompactLyricRow(index);
+                return;
+            }
+
+            // the arriving line takes the accent first, then the row carries it to the reading point
+            PaintCompactLyricRow(index);
+            CompactLyricRows.UpdateLayout();
+
+            double shift = 0;
+            for (int i = 0; i < ahead; i++) shift += _compactLyricLines[i].ActualWidth + CompactLyricGap;
+
+            var glide = new DoubleAnimation(-shift,
+                TimeSpan.FromMilliseconds(FullSpectrumWindow.LyricGlideMs))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            // landing on the line lays the row out again from it: the same words in the same places,
+            // with the travelled ones behind the reading point instead of off to the left
+            glide.Completed += (_, __) =>
+            {
+                if (token == _compactLyricGlide) LayCompactLyricRow(index);
+            };
+
+            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, glide);
+        }
+
+        /// <summary>Lays out the sung line and the two after it, the sung one first.</summary>
+        private void LayCompactLyricRow(int index)
+        {
+            _compactLyricFirst = index;
+
+            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
+            CompactLyricShift.X = 0;
+
+            CompactLyricRows.Children.Clear();
+            _compactLyricLines.Clear();
+
+            for (int i = 0; i < CompactLyricRowLines; i++)
+            {
+                int at = index + i;
+                bool has = at >= 0 && at < _lyricTexts.Count;
+
+                var line = new TextBlock
+                {
+                    Text = has ? _lyricTexts[at] : string.Empty,
+                    FontSize = 10,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextWrapping = TextWrapping.NoWrap,
+                    Margin = new Thickness(0, 0, CompactLyricGap, 0),
+                    Visibility = has ? Visibility.Visible : Visibility.Collapsed
+                };
+
+                line.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextSoft");
+
+                CompactLyricRows.Children.Add(line);
+                _compactLyricLines.Add(line);
+            }
+
+            PaintCompactLyricRow(index);
+        }
+
+        /// <summary>Puts the accent on the line being sung and leaves the rest muted, as the sheet does.</summary>
+        private void PaintCompactLyricRow(int index)
+        {
+            for (int i = 0; i < _compactLyricLines.Count; i++)
+            {
+                TextBlock line = _compactLyricLines[i];
+                bool singing = _compactLyricFirst + i == index;
+
+                line.SetResourceReference(TextBlock.ForegroundProperty,
+                    singing ? "ThemeAccentStrong" : "ThemeTextSoft");
+                line.FontWeight = singing ? FontWeights.SemiBold : FontWeights.Normal;
+                line.FontSize = singing ? CompactLyricFont : 10;
+                line.Opacity = singing ? 1 : 0.55;
+            }
+        }
+
+        /// <summary>
+        /// The bar was pulled wider or narrower by its sides. The spectrum keeps its own length and
+        /// the words take the difference; the new length belongs to this screen, as the spot does.
+        /// </summary>
+        private void CompactBar_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!_compact || !e.WidthChanged) return;
+
+            _compactSave.Stop();
+            _compactSave.Start();
         }
 
         private void CompactBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

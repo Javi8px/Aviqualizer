@@ -35,8 +35,10 @@
                   MouseLeftButtonDown="CompactBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*" MinWidth="200"/>
+                    <!-- the spectrum keeps one length whatever the bar is pulled out to -->
                     <ColumnDefinition Width="Auto"/>
+                    <!-- the words take the rest, so a longer bar shows more of the lines to come -->
+                    <ColumnDefinition Width="*" MinWidth="200"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
@@ -46,7 +48,7 @@
                        VerticalAlignment="Center" Margin="3,0,0,0" IsHitTestVisible="False"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                <Border Grid.Column="1" Height="17" Margin="8,0,0,0" CornerRadius="0"
+                <Border Grid.Column="1" Width="560" Height="17" Margin="8,0,0,0" CornerRadius="0"
                         Background="{DynamicResource ThemePanel}" BorderBrush="{DynamicResource CompactFrame}" BorderThickness="1"
                         Padding="6,1" ClipToBounds="True" VerticalAlignment="Center">
                     <controls:StereoMeterView x:Name="CompactMeter"/>
@@ -56,7 +58,7 @@
                      One click on this space swaps the track for the line being sung and back; the
                      click is taken here so it can neither start a drag nor count towards the
                      double-click that reopens the full window. -->
-                <Grid x:Name="CompactNowPlaying" Grid.Column="2" Width="470" Margin="20,0,28,0"
+                <Grid x:Name="CompactNowPlaying" Grid.Column="2" Margin="20,0,28,0"
                       VerticalAlignment="Center" Background="Transparent"
                       ToolTip="Click for the line being sung"
                       MouseLeftButtonDown="CompactNowPlaying_MouseLeftButtonDown">
@@ -68,11 +70,18 @@
                              Foreground="{DynamicResource ThemeTextSoft}"/>
                     </TextBlock>
 
-                    <!-- just the line being sung: nothing to sing leaves the track text up -->
-                    <TextBlock x:Name="CompactLyric" FontSize="10" FontWeight="SemiBold"
-                               VerticalAlignment="Center" ClipToBounds="True" IsHitTestVisible="False"
-                               TextTrimming="CharacterEllipsis" Visibility="Collapsed"
-                               Foreground="{DynamicResource ThemeTextBright}"/>
+                    <!-- the words: the sung line in the theme's accent, the ones to come faded after
+                         it, laid out by the window and glided along as the song moves on. Nothing to
+                         sing leaves the track text up instead. -->
+                    <Border x:Name="CompactLyricHost" Visibility="Collapsed" ClipToBounds="True"
+                            IsHitTestVisible="False" VerticalAlignment="Center" Height="17">
+                        <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="CompactLyricShift"/>
+                            </StackPanel.RenderTransform>
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <!-- Windows volume, between the track text and the transport buttons -->
