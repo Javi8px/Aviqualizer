@@ -93,12 +93,34 @@ namespace AviqualizerSetup
                 new[] { Shift(Color.FromArgb(0xFF, 0xC4, 0x6A)), Shift(Color.FromArgb(0xFF, 0x9A, 0x2E)), Shift(Color.FromArgb(0xD2, 0x50, 0x0C)) },
                 new[] { 0f, 0.5f, 1f });
 
-        /// <summary>The wordmark's metal fill.</summary>
-        public static ColorBlend WordmarkBlend() => IsRetro
-            ? PillBlend()
-            : Blend(
-                new[] { Shift(Color.FromArgb(0xFF, 0xE8, 0xC8)), Shift(Color.FromArgb(0xFF, 0x9A, 0x2E)), Shift(Color.FromArgb(0xE0, 0x5C, 0x10)) },
-                new[] { 0f, 0.55f, 1f });
+        /// <summary>
+        /// The wordmark's metal fill, matching Theme.WordmarkGradient: the ember ramp runs dark
+        /// at the left to pale at the right (not the other way round), and Retro is three solid
+        /// blocks — AVIQ green, UALI amber, ZER red — cut at the same places in the artwork, so
+        /// the letters change colour where the app's do rather than sliding through every hue.
+        /// </summary>
+        public static LinearGradientBrush WordmarkFill(Rectangle bounds)
+        {
+            ColorBlend blend;
+            if (IsRetro)
+            {
+                const float afterQ = 703f / 1720f;
+                const float afterI = 1236f / 1720f;
+                blend = Blend(
+                    new[] { RetroGreen, RetroGreen, RetroYellow, RetroYellow, RetroRed, RetroRed },
+                    new[] { 0f, afterQ, afterQ, afterI, afterI, 1f });
+            }
+            else
+            {
+                blend = Blend(
+                    new[] { Shift(Color.FromArgb(0xE0, 0x5C, 0x10)), Shift(Color.FromArgb(0xFF, 0x9A, 0x2E)), Shift(Color.FromArgb(0xFF, 0xE8, 0xC8)) },
+                    new[] { 0f, 0.55f, 1f });
+            }
+
+            // the app's brush runs (0,0) → (1,0.2): a near-horizontal ramp with a slight lift
+            float angle = (float)(Math.Atan2(bounds.Height * 0.2, Math.Max(1, bounds.Width)) * 180.0 / Math.PI);
+            return Gradient(bounds, blend, angle);
+        }
 
         /// <summary>A swatch preview of any palette, so the row shows what you are picking.</summary>
         public static ColorBlend SwatchBlend(Palette palette)
@@ -117,12 +139,15 @@ namespace AviqualizerSetup
         }
 
         public static LinearGradientBrush Gradient(Rectangle bounds, ColorBlend blend)
+            => Gradient(bounds, blend, 45f);
+
+        public static LinearGradientBrush Gradient(Rectangle bounds, ColorBlend blend, float angle)
         {
             var brush = new LinearGradientBrush(
                 new Rectangle(bounds.X, bounds.Y, bounds.Width + 1, bounds.Height + 1),
                 blend.Colors[0],
                 blend.Colors[blend.Colors.Length - 1],
-                LinearGradientMode.ForwardDiagonal)
+                angle)
             {
                 InterpolationColors = blend,
                 WrapMode = WrapMode.TileFlipX

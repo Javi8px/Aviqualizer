@@ -430,8 +430,8 @@ namespace AviqualizerSetup
 
             using var fill = new Bitmap(width, height, PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(fill))
-            using (LinearGradientBrush brush = InstTheme.Gradient(
-                new Rectangle(0, 0, width, height), InstTheme.WordmarkBlend()))
+            using (LinearGradientBrush brush = InstTheme.WordmarkFill(
+                new Rectangle(0, 0, width, height)))
             {
                 g.FillRectangle(brush, 0, 0, width, height);
             }

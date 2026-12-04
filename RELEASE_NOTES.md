@@ -33,7 +33,8 @@ app rather than for the code.
   the red fills. Every other palette keeps its cream text.
 - **The setup window picks a theme the same way the app does.** Its seven gradient pills are replaced by
   the app's glass housing mark, drawn in each palette and dimmed the way the Settings row dims the six
-  that are not in use. The setup footer already reports the version it carries.
+  that are not in use, and its header wordmark now wears the app's own gradient — dark ember to pale
+  metal, or the three solid Retro blocks — instead of a diagonal wash across the letters.
 - **The manual is rewritten for 1.2.** Every app capture is taken again from this build, and the book
   gains a page on the wall's track bar and lyrics, a page on the three bezel metals, a Dim Lights
   before-and-after, the save-preset dialog, and the new installer shots. Requirements now read
