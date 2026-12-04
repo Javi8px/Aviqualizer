@@ -18,7 +18,7 @@ Silent switches: `AviqualizerSetup.exe /install [folder] /silent /cable /desktop
 
 ## Requirements
 
-Windows 10/11 x64.
+Windows 11 x64.
 
 ## Credits and licence
 
