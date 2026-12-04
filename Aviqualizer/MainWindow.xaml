@@ -657,12 +657,18 @@
                          bottom-right of it. That margin budget was spent once already when the window
                          lost 54 px; adding a section now means tightening here again, not adding a
                          scrollbar. -->
-                    <Grid x:Name="SettingsPage" Visibility="Collapsed" Margin="2,2,24,6">
+                    <Grid x:Name="SettingsPage" Visibility="Collapsed" Margin="2,0,24,2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
+                        <!-- the page has outgrown its sheet, so the column scrolls on the wheel
+                             when a section runs past the bottom. No bar is drawn: the bar is a
+                             moving part to read past and the page normally fits without one -->
+                        <ScrollViewer x:Name="SettingsScroll" Grid.Row="0" Focusable="False"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="SettingsList" MaxWidth="820" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Audio routing" FontSize="19" FontWeight="SemiBold"
@@ -720,14 +726,14 @@
                             <TextBlock x:Name="SettingsDeviceText" FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="0,6,0,0" TextWrapping="Wrap"/>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,6,0,0"/>
 
                             <TextBlock Text="Theme" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,7,0,0"/>
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,5,0,0"/>
                             <TextBlock Text="Recolours the accent, buttons, spectrum and graph. The saved choice is remembered on the next start."
                                        FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            <StackPanel x:Name="ThemeRow" Orientation="Horizontal" Margin="0,6,0,0"/>
+                            <StackPanel x:Name="ThemeRow" Orientation="Horizontal" Margin="0,4,0,0"/>
 
                             <!-- cosmetics: the frame belongs with the theme, so no divider between them -->
                             <CheckBox x:Name="MetalFrameCheck" Style="{StaticResource SquareCheck}"
@@ -752,12 +758,12 @@
                                         ToolTip="Matte black bezel"/>
                             </StackPanel>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,6,0,0"/>
 
                             <!-- what the wall carries beside the bars. Two switches now, side by side,
                                  so the page keeps the height it had with the single one -->
                             <TextBlock Text="Fullscreen Spectrum Wall" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,7,0,0"/>
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,5,0,0"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <CheckBox x:Name="FullScreenNowPlayingCheck" Style="{StaticResource SquareCheck}"
                                           Content="Show Now Playing" Margin="0,0,0,0"
@@ -767,7 +773,7 @@
                                           Checked="FullScreenLyrics_Changed" Unchecked="FullScreenLyrics_Changed"/>
                             </StackPanel>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,6,0,0"/>
 
                             <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource SquareCheck}"
                                       Content="Start Aviqualizer with Windows" Margin="0,8,0,0"
@@ -776,26 +782,26 @@
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="28,4,0,0"/>
 
-                            <!-- the page is a fixed sheet with no scrolling, so the scale is one row
-                                 rather than a section of its own: the label and the three chips -->
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,8,0,0"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
-                                <TextBlock Text="Window scale" FontSize="16" FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource ThemeTextBright}"/>
-                                <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="14,0,0,0">
-                                    <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
-                                            ToolTip="100% window scale"/>
-                                    <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
-                                            ToolTip="75% window scale"/>
-                                    <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
-                                            Height="30" Padding="12,0" Click="UiScale_Click"
-                                            ToolTip="50% window scale"/>
-                                </StackPanel>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,4,0,0"/>
+
+                            <TextBlock Text="Window scale" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,3,0,0"/>
+                            <TextBlock Text="The scaling will reduce to a preferable fit for your screen."
+                                       FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
+                                       TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="0,5,0,0">
+                                <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
+                                        Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
+                                        ToolTip="100% window scale"/>
+                                <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
+                                        Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
+                                        ToolTip="75% window scale"/>
+                                <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
+                                        Height="30" Padding="12,0" Click="UiScale_Click"
+                                        ToolTip="50% window scale"/>
                             </StackPanel>
                         </StackPanel>
+                        </ScrollViewer>
 
                         <!-- the routing help: an overlay, not a dialog. It hangs under the Audio
                              routing heading in the page's own soft text colour, is toggled by the ⓘ
@@ -860,7 +866,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="60"/>
+                                <RowDefinition Height="30"/>
                                 <RowDefinition Height="30"/>
                                 <RowDefinition Height="18"/>
                             </Grid.RowDefinitions>
