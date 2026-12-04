@@ -23,6 +23,11 @@ Windows 11 x64.
 ## Credits and licence
 
 VB-CABLE is free donationware by VB-Audio Software ([vb-audio.com/Cable](https://vb-audio.com/Cable/)), shipped unchanged with credit.
+
+
+Screenshots 
+
+
 <img width="1080" height="763" alt="20034" src="https://github.com/user-attachments/assets/7536cfdc-5daf-45ef-8de8-bf12896b5673" />
 <img width="1080" height="763" alt="20044" src="https://github.com/user-attachments/assets/ac1cdc6e-6a7a-4a49-9910-70aea4695946" />
 <img width="1080" height="763" alt="20046" src="https://github.com/user-attachments/assets/6bbf88fe-ef0f-4780-84f8-5db4ddc1de7e" />
