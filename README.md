@@ -23,12 +23,16 @@ Windows 11 x64.
 ## Credits and licence
 
 VB-CABLE is free donationware by VB-Audio Software ([vb-audio.com/Cable](https://vb-audio.com/Cable/)), shipped unchanged with credit.
-<img width="1080" height="763" alt="20048" src="https://github.com/user-attachments/assets/2c20d04c-72e8-4880-8e29-50f8c2bb5583" />
-<img width="1080" height="763" alt="20045" src="https://github.com/user-attachments/assets/adadf408-bd4b-4df3-8dd0-fa3f28a7b388" />
-<img width="1080" height="763" alt="20040" src="https://github.com/user-attachments/assets/ff59cbd0-de17-4469-82f8-3e852d889983" />
-<img width="1080" height="763" alt="20046" src="https://github.com/user-attachments/assets/ce4fa87c-ef40-4663-9ac2-d45a20742195" />
-<img width="1080" height="763" alt="20044" src="https://github.com/user-attachments/assets/f705eaae-e341-4eef-9634-fdd83f52cc9f" />
-<img width="1080" height="763" alt="20038" src="https://github.com/user-attachments/assets/e0bec6b1-621f-4003-a9dc-7e8db30efc9c" />
-<img width="1080" height="763" alt="20037" src="https://github.com/user-attachments/assets/7d6a60b0-7261-470d-b741-a0df9782327b" />
-<img width="1080" height="763" alt="20034" src="https://github.com/user-attachments/assets/a3717bb5-8272-42dd-9398-c5e82ab8251b" />
-<img width="1080" height="763" alt="20030" src="https://github.com/user-attachments/assets/fe671dfc-3327-4de4-b9ed-d1f7017e8cc5" />
+<img width="1080" height="763" alt="20034" src="https://github.com/user-attachments/assets/7536cfdc-5daf-45ef-8de8-bf12896b5673" />
+<img width="1080" height="763" alt="20044" src="https://github.com/user-attachments/assets/ac1cdc6e-6a7a-4a49-9910-70aea4695946" />
+<img width="1080" height="763" alt="20046" src="https://github.com/user-attachments/assets/6bbf88fe-ef0f-4780-84f8-5db4ddc1de7e" />
+<img width="1080" height="763" alt="20035" src="https://github.com/user-attachments/assets/add7db32-9d6a-4b6a-a6c6-80aaad675e1e" />
+<img width="1080" height="763" alt="20038" src="https://github.com/user-attachments/assets/82c8aa9c-39f9-4f95-a277-e7a88c441d94" />
+<img width="1080" height="763" alt="20039" src="https://github.com/user-attachments/assets/4b1a1375-9623-48a5-a973-d0edacd10f31" />
+<img width="1080" height="763" alt="20037" src="https://github.com/user-attachments/assets/dfa8d259-3c83-43f1-902d-b1c29cf702ee" />
+<img width="1080" height="763" alt="20040" src="https://github.com/user-attachments/assets/1ddda23f-7816-4b84-a953-9660264d2847" />
+<img width="1080" height="763" alt="20042" src="https://github.com/user-attachments/assets/5aa6ffdd-0ad9-45ec-8467-a5ae1dd5b98e" />
+<img width="1080" height="763" alt="20045" src="https://github.com/user-attachments/assets/f442913a-f073-4df0-8d57-46aa674324bd" />
+<img width="1080" height="763" alt="20036" src="https://github.com/user-attachments/assets/cb96f1cb-c084-4472-acfd-244670580001" />
+<img width="1080" height="763" alt="20033" src="https://github.com/user-attachments/assets/da96544a-0a2f-4b7f-8ad9-6ad91c382173" />
+<img width="1080" height="763" alt="20048" src="https://github.com/user-attachments/assets/6e7242e8-c326-4e14-a76b-4ce146cbf479" />
