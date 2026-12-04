@@ -19,6 +19,8 @@ namespace AviqualizerSetup
         public bool Uninstall { get; set; }
         public bool DryRun { get; set; }
         public bool Cleanup { get; set; }
+        // set on the copy we started through UAC ourselves, so it can never elevate again
+        public bool Elevated { get; set; }
         public bool AutoStartInstall { get; set; }
         public string LogPath { get; set; }
 
@@ -47,6 +49,9 @@ namespace AviqualizerSetup
                         break;
                     case "/cleanup":
                         options.Cleanup = true;
+                        break;
+                    case "/elevated":
+                        options.Elevated = true;
                         break;
                     case "/dryrun":
                         options.DryRun = true;
