@@ -75,6 +75,15 @@
                          sing leaves the track text up instead. -->
                     <Border x:Name="CompactLyricHost" Visibility="Collapsed" ClipToBounds="True"
                             IsHitTestVisible="False" VerticalAlignment="Center" Height="17">
+                        <!-- a line just sung dissolves into the left edge instead of being cut off
+                             against the spectrum -->
+                        <Border.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                <GradientStop Color="#FFFFFFFF" Offset="0.16"/>
+                                <GradientStop Color="#FFFFFFFF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.OpacityMask>
                         <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal"
                                     VerticalAlignment="Center">
                             <StackPanel.RenderTransform>

@@ -77,11 +77,18 @@ namespace Aviqualizer
         // the slim bar is showing the line being sung instead of the track
         private bool _compactLyric;
         private readonly List<TextBlock> _compactLyricLines = new();
-        private int _compactLyricFirst = -99;      // sheet index of the row's leftmost line
+        private int _compactLyricRowFirst = -99;   // sheet index of the row's leftmost line
+        private int _compactLyricSung = -99;       // the line the row is holding in the middle
         private int _compactLyricGlide;            // which glide is the live one
-        private const int CompactLyricRowLines = 3;
+        private const int CompactLyricRowLines = 4;    // the one before the sung line, it, and two after
         private const double CompactLyricGap = 14;
         private const double CompactLyricFont = 12;
+
+        /// <summary>
+        /// The speed the words travel at, in pixels a second: one pace for every line, rather than a
+        /// fixed time per line, so a short line and a long one move at the same rate.
+        /// </summary>
+        private const double CompactLyricSpeed = 700;
 
         // a resize drag fires far more size changes than the settings file wants
         private readonly DispatcherTimer _compactSave = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -3024,7 +3031,8 @@ namespace Aviqualizer
                     if (_sheet == null && _lyricsKey.Length > 0)
                         _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-                    _compactLyricFirst = -99;
+                    _compactLyricRowFirst = -99;
+                    _compactLyricSung = -99;
                     UpdateCompactLyric();
                 }
 
@@ -3086,7 +3094,8 @@ namespace Aviqualizer
             if (lyric && _sheet == null && _lyricsKey.Length > 0)
                 _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
 
-            _compactLyricFirst = -99;
+            _compactLyricRowFirst = -99;
+            _compactLyricSung = -99;
             UpdateCompactLyric();
         }
 
@@ -3109,10 +3118,10 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// The words in the bar. The line being sung sits at the left of the lyric area in the theme's
-        /// accent, the lines to come trailing after it, faded: a longer bar simply shows more of them.
-        /// A track with nothing to sing (instrumental, no synced lyrics, still looking) leaves the
-        /// track text up rather than an empty strip.
+        /// The words in the bar. The line being sung is held in the middle of the lyric area in the
+        /// theme's accent, the line already sung dimmed on its way out to the left, the lines to come
+        /// waiting faded to its right - the reading point the sheet uses, laid on its side. A track
+        /// with nothing to sing leaves the track text up rather than an empty strip.
         /// </summary>
         private void UpdateCompactLyric()
         {
@@ -3122,60 +3131,54 @@ namespace Aviqualizer
             {
                 CompactLyricHost.Visibility = Visibility.Collapsed;
                 CompactTrack.Visibility = Visibility.Visible;
-                _compactLyricFirst = -99;
+                _compactLyricSung = -99;
                 return;
             }
 
             CompactTrack.Visibility = Visibility.Collapsed;
             CompactLyricHost.Visibility = Visibility.Visible;
 
-            if (_lyricIndex != _compactLyricFirst) GlideCompactLyric(_lyricIndex);
+            if (_lyricIndex != _compactLyricSung) GlideCompactLyric(_lyricIndex);
         }
 
         /// <summary>
-        /// Moves the row on to the given line. A line already laid out further along the row is
-        /// reached by gliding, so the words travel past the reading point and the next line arrives
-        /// where the sung one stood, faded, before it lights up. A jump - a seek, a new sheet - has
-        /// nothing to glide from and is laid out at once.
+        /// Moves the row on to the given line: the sung line drifts left out of the bar while the next
+        /// one takes the middle, so the words pass the reading point instead of jumping. A line that
+        /// is not already laid out along the row - a seek, a new sheet - has nothing to glide from
+        /// and is laid out at once.
         /// </summary>
         private void GlideCompactLyric(int index)
         {
             int token = ++_compactLyricGlide;
-            int ahead = index - _compactLyricFirst;
+            bool alongRow = _compactLyricSung >= 0
+                && index > _compactLyricSung
+                && index - _compactLyricRowFirst < _compactLyricLines.Count;
 
-            if (!(_compactLyricFirst >= 0 && ahead > 0 && ahead < CompactLyricRowLines))
+            if (!alongRow)
             {
                 LayCompactLyricRow(index);
                 return;
             }
 
-            // the arriving line takes the accent first, then the row carries it to the reading point
+            // the arriving line takes the accent first, then the row carries it to the middle
             PaintCompactLyricRow(index);
-            CompactLyricRows.UpdateLayout();
 
-            double shift = 0;
-            for (int i = 0; i < ahead; i++) shift += _compactLyricLines[i].ActualWidth + CompactLyricGap;
-
-            var glide = new DoubleAnimation(-shift,
-                TimeSpan.FromMilliseconds(FullSpectrumWindow.LyricGlideMs))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-
-            // landing on the line lays the row out again from it: the same words in the same places,
-            // with the travelled ones behind the reading point instead of off to the left
-            glide.Completed += (_, __) =>
+            // landing on it lays the row out again from there: the same words in the same places, with
+            // the line just sung now behind the reading point rather than ahead of it
+            CentreCompactLyricRow(index, true, () =>
             {
                 if (token == _compactLyricGlide) LayCompactLyricRow(index);
-            };
-
-            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, glide);
+            });
         }
 
-        /// <summary>Lays out the sung line and the two after it, the sung one first.</summary>
+        /// <summary>
+        /// Lays out the row around the sung line - the line before it, itself, and the two after - so
+        /// the sung one can be held in the middle of the bar with the words either side of it.
+        /// </summary>
         private void LayCompactLyricRow(int index)
         {
-            _compactLyricFirst = index;
+            _compactLyricRowFirst = Math.Max(0, index - 1);
+            _compactLyricSung = index;
 
             CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
             CompactLyricShift.X = 0;
@@ -3185,8 +3188,8 @@ namespace Aviqualizer
 
             for (int i = 0; i < CompactLyricRowLines; i++)
             {
-                int at = index + i;
-                bool has = at >= 0 && at < _lyricTexts.Count;
+                int at = _compactLyricRowFirst + i;
+                bool has = at < _lyricTexts.Count;
 
                 var line = new TextBlock
                 {
@@ -3205,22 +3208,89 @@ namespace Aviqualizer
             }
 
             PaintCompactLyricRow(index);
+            CentreCompactLyricRow(index, false);
         }
 
-        /// <summary>Puts the accent on the line being sung and leaves the rest muted, as the sheet does.</summary>
+        /// <summary>
+        /// Puts the accent on the line being sung. The one already sung dims on its way out and the
+        /// ones to come wait faded, the way the sheet treats the rows above and below the live one.
+        /// </summary>
         private void PaintCompactLyricRow(int index)
         {
             for (int i = 0; i < _compactLyricLines.Count; i++)
             {
                 TextBlock line = _compactLyricLines[i];
-                bool singing = _compactLyricFirst + i == index;
+                int at = _compactLyricRowFirst + i;
+                bool singing = at == index;
 
                 line.SetResourceReference(TextBlock.ForegroundProperty,
                     singing ? "ThemeAccentStrong" : "ThemeTextSoft");
                 line.FontWeight = singing ? FontWeights.SemiBold : FontWeights.Normal;
                 line.FontSize = singing ? CompactLyricFont : 10;
-                line.Opacity = singing ? 1 : 0.55;
+                line.Opacity = singing ? 1 : at < index ? 0.4 : 0.55;
             }
+        }
+
+        /// <summary>
+        /// Slides the row until the sung line sits in the middle of the bar. Lines either side of it
+        /// keep their places, so the sung one walks up to the reading point and the line before it
+        /// leaves by the left edge, under the fade that keeps it clear of the spectrum.
+        /// </summary>
+        private void CentreCompactLyricRow(int index, bool animate, Action done = null)
+        {
+            CompactLyricRows.UpdateLayout();
+
+            // read the live position before the running glide is cleared off the transform
+            double from = CompactLyricShift.X;
+            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
+            CompactLyricShift.X = from;
+
+            double before = 0;
+            for (int i = 0; i < _compactLyricLines.Count && _compactLyricRowFirst + i < index; i++)
+                before += LineWidth(_compactLyricLines[i]) + CompactLyricGap;
+
+            int slot = index - _compactLyricRowFirst;
+            double width = slot >= 0 && slot < _compactLyricLines.Count ? LineWidth(_compactLyricLines[slot]) : 0;
+            double target = Math.Max(0, (CompactLyricHost.ActualWidth - width) / 2) - before;
+
+            if (!animate || Math.Abs(target - from) < 0.5)
+            {
+                CompactLyricShift.X = target;
+                done?.Invoke();
+                return;
+            }
+
+            // one steady speed, so the row never eases in and out of a line. A song whose lines come
+            // faster than that pace gets the row there sooner rather than late: the travel is capped
+            // by the time until the next line is due, so the words are always in place in time for it
+            double seconds = Math.Abs(target - from) / CompactLyricSpeed;
+            double untilNext = NextLyricIn(index) / 1000;
+
+            if (untilNext > 0 && untilNext < seconds) seconds = untilNext;
+            seconds = Math.Min(Math.Max(seconds, 0.06), 1.4);
+
+            // no easing at all: the words hold one speed from the first pixel to the last
+            var move = new DoubleAnimation(from, target, TimeSpan.FromSeconds(seconds));
+
+            move.Completed += (_, __) => done?.Invoke();
+            CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, move);
+        }
+
+        /// <summary>How long until the next line is due, in milliseconds; 0 when nothing follows.</summary>
+        private double NextLyricIn(int index)
+        {
+            if (_sheet == null || index + 1 >= _sheet.Lines.Count) return 0;
+
+            return (_sheet.Lines[index + 1].Time - TrackPosition()).TotalMilliseconds;
+        }
+
+        /// <summary>A line's width on the row, laid out or not.</summary>
+        private static double LineWidth(TextBlock line)
+        {
+            if (line.ActualWidth > 1) return line.ActualWidth;
+
+            line.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return line.DesiredSize.Width;
         }
 
         /// <summary>
@@ -3230,6 +3300,9 @@ namespace Aviqualizer
         private void CompactBar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (!_compact || !e.WidthChanged) return;
+
+            // the reading point is the middle of the words, which has just moved
+            if (_compactLyricSung >= 0) CentreCompactLyricRow(_compactLyricSung, false);
 
             _compactSave.Stop();
             _compactSave.Start();
