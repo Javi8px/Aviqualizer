@@ -62,6 +62,9 @@ namespace AviqualizerSetup
                     case "/autostart":
                         options.AutoStart = true;
                         break;
+                    case "/noautostart":
+                        options.AutoStart = false;
+                        break;
                     case "/launch":
                         options.Launch = true;
                         break;

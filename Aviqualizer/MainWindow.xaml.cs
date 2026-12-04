@@ -2578,10 +2578,16 @@ namespace Aviqualizer
 
                 // the setup stops a running copy itself, but this one has to let go of its own DLLs
                 ShowStatus("Starting the setup \u2014 Aviqualizer closes for a moment.");
+
+                // say which way the start-with-Windows entry should end up, rather than leaving it
+                // to the setup's default: an update keeps what the user chose, and a fresh install
+                // (no entry yet) writes the one the setup ticks by default
+                string autoStart = StartsWithWindows() ? " /autostart" : " /noautostart";
+
                 Process.Start(new ProcessStartInfo(file)
                 {
                     Arguments = "/install \"" + AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)
-                        + "\" /silent /launch",
+                        + "\" /silent /launch" + autoStart,
                     UseShellExecute = true
                 });
 
@@ -2918,10 +2924,17 @@ namespace Aviqualizer
                 Width = Math.Min(expandedWidth + 160, work.Width - 16);
                 Height = CompactHeight;
 
-                if (_settings.CompactLeft is double savedLeft && _settings.CompactTop is double savedTop)
+                // the spot the bar was left in, on whichever monitor that was: clamping it to
+                // the primary work area here is what pulled it back to the main screen
+                var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                    SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+
+                if (_settings.CompactLeft is double savedLeft && _settings.CompactTop is double savedTop
+                    && !double.IsNaN(savedLeft) && !double.IsNaN(savedTop)
+                    && desktop.IntersectsWith(new Rect(savedLeft, savedTop, Width, CompactHeight)))
                 {
-                    Left = Math.Max(work.Left, Math.Min(savedLeft, work.Right - Width));
-                    Top = Math.Max(work.Top, Math.Min(savedTop, work.Bottom - CompactHeight));
+                    Left = savedLeft;
+                    Top = savedTop;
                 }
                 else
                 {
@@ -2977,15 +2990,31 @@ namespace Aviqualizer
             SnapCompactBar();
         }
 
-        /// <summary>Keeps the bar on screen and lets it stick to the top edge.</summary>
+        /// <summary>
+        /// Keeps the bar on screen and lets it stick to the top edge of the monitor it was dropped
+        /// on. The clamp runs in device pixels against that monitor's own work area: the WPF work
+        /// area is always the primary screen's, which is what used to drag the bar back to the main
+        /// monitor whenever it was placed on another one.
+        /// </summary>
         private void SnapCompactBar()
         {
-            Rect work = SystemParameters.WorkArea;
+            IntPtr handle = new WindowInteropHelper(this).Handle;
 
-            Left = Math.Max(work.Left, Math.Min(Left, work.Right - ActualWidth));
-            Top = Top <= work.Top + 24
-                ? work.Top
-                : Math.Max(work.Top, Math.Min(Top, work.Bottom - ActualHeight));
+            if (handle != IntPtr.Zero && GetWindowRect(handle, out NativeRect rect)
+                && WindowMonitorWorkArea(out NativeRect work))
+            {
+                int width = rect.Right - rect.Left;
+                int height = rect.Bottom - rect.Top;
+
+                int left = Math.Max(work.Left, Math.Min(rect.Left, work.Right - width));
+                int top = rect.Top <= work.Top + 24
+                    ? work.Top
+                    : Math.Max(work.Top, Math.Min(rect.Top, work.Bottom - height));
+
+                if (left != rect.Left || top != rect.Top)
+                    SetWindowPos(handle, IntPtr.Zero, left, top, 0, 0,
+                        SwpNoSize | SwpNoZOrder | SwpNoActivate);
+            }
 
             RememberCompactSpot();
         }
@@ -3022,6 +3051,60 @@ namespace Aviqualizer
             _settings.WindowLeft = Left;
             _settings.WindowTop = Top;
             _settings.Save();
+        }
+
+        /// <summary>
+        /// The work area of the monitor the window is standing on, in device pixels — the screen
+        /// the bar has to stay inside. SystemParameters.WorkArea only ever describes the primary
+        /// monitor, which is why the bar could not be parked on a second one.
+        /// </summary>
+        private bool WindowMonitorWorkArea(out NativeRect work)
+        {
+            work = default;
+
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return false;
+
+            IntPtr monitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
+            if (monitor == IntPtr.Zero) return false;
+
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(monitor, ref info)) return false;
+
+            work = info.Work;
+            return true;
+        }
+
+        private const uint MonitorDefaultToNearest = 2;
+        private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpNoActivate = 0x0010;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr handle, out NativeRect rect);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MonitorInfo
+        {
+            public int Size;
+            public NativeRect Monitor;
+            public NativeRect Work;
+            public uint Flags;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left, Top, Right, Bottom;
         }
 
         /// <summary>Remembers where the slim bar sits, so it reopens in the same place.</summary>

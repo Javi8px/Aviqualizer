@@ -100,7 +100,7 @@ is credited and not resold.
 Silent switches:
 
 ```text
-AviqualizerSetup.exe /install [folder] /silent /cable /desktop /autostart /launch /log <file>
+AviqualizerSetup.exe /install [folder] /silent /cable /desktop /autostart|/noautostart /launch /log <file>
 AviqualizerSetup.exe /uninstall /silent
 AviqualizerSetup.exe /dryrun
 ```
