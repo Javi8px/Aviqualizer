@@ -52,15 +52,28 @@
                     <controls:StereoMeterView x:Name="CompactMeter"/>
                 </Border>
 
-                <!-- now playing: room reserved for a long title, never shortened with an ellipsis -->
-                <TextBlock x:Name="CompactTrack" Grid.Column="2" FontSize="10"
-                           VerticalAlignment="Center" Width="470" ClipToBounds="True"
-                           Margin="20,0,28,0" IsHitTestVisible="False">
-                    <Run x:Name="CompactTitleRun" FontWeight="SemiBold"
-                         Foreground="{DynamicResource ThemeTextBright}"/>
-                    <Run x:Name="CompactArtistRun"
-                         Foreground="{DynamicResource ThemeTextSoft}"/>
-                </TextBlock>
+                <!-- now playing: room reserved for a long title, never shortened with an ellipsis.
+                     One click on this space swaps the track for the line being sung and back; the
+                     click is taken here so it can neither start a drag nor count towards the
+                     double-click that reopens the full window. -->
+                <Grid x:Name="CompactNowPlaying" Grid.Column="2" Width="470" Margin="20,0,28,0"
+                      VerticalAlignment="Center" Background="Transparent"
+                      ToolTip="Click for the line being sung"
+                      MouseLeftButtonDown="CompactNowPlaying_MouseLeftButtonDown">
+                    <TextBlock x:Name="CompactTrack" FontSize="10" VerticalAlignment="Center"
+                               ClipToBounds="True" IsHitTestVisible="False">
+                        <Run x:Name="CompactTitleRun" FontWeight="SemiBold"
+                             Foreground="{DynamicResource ThemeTextBright}"/>
+                        <Run x:Name="CompactArtistRun"
+                             Foreground="{DynamicResource ThemeTextSoft}"/>
+                    </TextBlock>
+
+                    <!-- just the line being sung: nothing to sing leaves the track text up -->
+                    <TextBlock x:Name="CompactLyric" FontSize="10" FontWeight="SemiBold"
+                               VerticalAlignment="Center" ClipToBounds="True" IsHitTestVisible="False"
+                               TextTrimming="CharacterEllipsis" Visibility="Collapsed"
+                               Foreground="{DynamicResource ThemeTextBright}"/>
+                </Grid>
 
                 <!-- Windows volume, between the track text and the transport buttons -->
                 <Slider x:Name="CompactVolume" Grid.Column="3" Style="{StaticResource GlowSlider}"

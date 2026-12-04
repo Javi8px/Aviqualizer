@@ -72,6 +72,10 @@ namespace Aviqualizer
 
         // the first line of a fresh sheet fades up rather than arriving in one frame
         private bool _lyricFirstLine;
+
+        // the slim bar is showing the line being sung instead of the track
+        private bool _compactLyric;
+        private string _compactLyricText = string.Empty;
         private double _lyricsViewport = -1;
         private string _trackTitle = string.Empty;
         private string _trackArtist = string.Empty;
@@ -143,6 +147,9 @@ namespace Aviqualizer
 
         // collapsed bar: wordmark, spectrum, presets, expand, close
         private bool _compact;
+
+        // the app is coming back straight into the bar, so it belongs on the screen it was left on
+        private bool _reopeningCompact;
         private Rect _expandedBounds;
         private bool _expandedTopmost;
         private const double CompactHeight = 23;
@@ -234,6 +241,12 @@ namespace Aviqualizer
             _nowTimer.Tick += async (_, __) => await RefreshNowPlaying();
             _clockTimer.Tick += (_, __) => UpdateTime();
             _lyricTimer.Tick += (_, __) => Lyrics_Tick();
+
+            // the bar comes back showing whichever of the track and the line being sung was up
+            _compactLyric = _settings.CompactLyric;
+            CompactTrack.Visibility = _compactLyric ? Visibility.Collapsed : Visibility.Visible;
+            CompactLyric.Visibility = _compactLyric ? Visibility.Visible : Visibility.Collapsed;
+
             PreviewKeyDown += MainWindow_PreviewKeyDown;
             Loaded += OnLoaded;
 
@@ -483,7 +496,14 @@ namespace Aviqualizer
 
             // the slim bar comes back where it was left, not back in the header centre
             if (_settings.Compact)
-                Dispatcher.BeginInvoke(new Action(() => SetCompact(true)), DispatcherPriority.Loaded);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    // the screen it was left on is the one its last spot is filed under, which is
+                    // not necessarily the screen the full window would have opened on
+                    _reopeningCompact = true;
+                    SetCompact(true);
+                    _reopeningCompact = false;
+                }), DispatcherPriority.Loaded);
         }
 
         /// <summary>
@@ -1104,7 +1124,8 @@ namespace Aviqualizer
                 _trackArtist = track.Artist ?? string.Empty;
                 _lyricsKey = key;
 
-                if (_lyricsWanted)
+                // the bar showing the line being sung is a reason to ask, the same as the panel
+                if (_lyricsWanted || (_compact && _compactLyric))
                     _ = LoadLyricsAsync(key, _trackTitle, _trackArtist, track.Duration);
                 else
                     ClearLyrics();
@@ -1189,6 +1210,9 @@ namespace Aviqualizer
                 CompactTitleRun.Text = title;
                 CompactArtistRun.Text = string.IsNullOrWhiteSpace(artist) ? string.Empty : "   \u00b7   " + artist;
             }
+
+            // the line being sung is the fallback when a track has nothing to show
+            UpdateCompactLyric();
         }
 
         private void UpdatePlayGlyph(bool playing)
@@ -1456,9 +1480,9 @@ namespace Aviqualizer
         /// </summary>
         private void Lyrics_Tick()
         {
-            // the full-screen wall borrows the same sheet, so it keeps the clock running even
-            // when the panel in the window is folded away
-            if (!_lyricsOpen && _fullSpectrum == null) return;
+            // the full-screen wall and the bar's lyric line borrow the same sheet, so it keeps the
+            // clock running even when the panel in the window is folded away
+            if (!_lyricsOpen && _fullSpectrum == null && !(_compact && _compactLyric)) return;
 
             if (_lyricsOpen && Math.Abs(LyricsViewport.ActualHeight - _lyricsViewport) > 0.5)
             {
@@ -1485,6 +1509,7 @@ namespace Aviqualizer
             // anything changed: waiting for a change of index left it sitting on an old line,
             // or on nothing at all, whenever it had been handed the wrong one
             PushFullScreenLyrics();
+            UpdateCompactLyric();
         }
 
         private int LyricIndexAt(TimeSpan position)
@@ -2912,31 +2937,51 @@ namespace Aviqualizer
                 CornerLip.Visibility = Visibility.Collapsed;
                 CompactLayout.Visibility = Visibility.Visible;
 
-                // a short taskbar-height strip: back to the spot it was left in, otherwise
-                // centred on the top edge the first time
-                Rect work = SystemParameters.WorkArea;
+                // the bar opens on the screen the window is on, wearing that screen's own length
+                // and spot; started straight into the tray, it reopens on the screen it was left on
+                CompactSpot spot = FindCompactSpot(MonitorKey());
+                if (spot == null && _reopeningCompact) spot = LastCompactSpot();
+
                 // started straight into the tray, the window was never laid out, so fall back
                 // to the width the XAML asked for rather than collapsing to nothing
                 double expandedWidth = _expandedBounds.Width > 1 ? _expandedBounds.Width : Width;
                 if (expandedWidth < 1) expandedWidth = 1180;
 
-                // a little longer than the full window, so a long track title fits whole
-                Width = Math.Min(expandedWidth + 160, work.Width - 16);
+                Rect work = MonitorWorkArea();
                 Height = CompactHeight;
 
-                // the spot the bar was left in, on whichever monitor that was: clamping it to
-                // the primary work area here is what pulled it back to the main screen
-                var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                    SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-
-                if (_settings.CompactLeft is double savedLeft && _settings.CompactTop is double savedTop
-                    && !double.IsNaN(savedLeft) && !double.IsNaN(savedTop)
-                    && desktop.IntersectsWith(new Rect(savedLeft, savedTop, Width, CompactHeight)))
+                if (spot != null)
                 {
+                    // a little longer than the full window, so a long track title fits whole - that
+                    // length was worked out on this screen and kept with it
+                    Width = spot.Width > 1 ? spot.Width : Math.Min(expandedWidth + 160, work.Width - 16);
+                    Left = spot.Left;
+                    Top = spot.Top;
+                }
+                else if (_settings.CompactLeft is double savedLeft && _settings.CompactTop is double savedTop
+                    && !double.IsNaN(savedLeft) && !double.IsNaN(savedTop)
+                    && work.Contains(savedLeft, savedTop))
+                {
+                    // a spot from a build that kept one for the whole desktop: still good on this
+                    // screen, and filed under it from here on
+                    Width = Math.Min(expandedWidth + 160, work.Width - 16);
                     Left = savedLeft;
                     Top = savedTop;
                 }
                 else
+                {
+                    // first time on this screen: centred on its top edge
+                    Width = Math.Min(expandedWidth + 160, work.Width - 16);
+                    Left = work.Left + (work.Width - Width) / 2;
+                    Top = work.Top;
+                }
+
+                // a spot filed under a screen that has since been unplugged cannot be reached, so the
+                // bar comes back to this screen's edge instead of sitting off the desktop
+                var desktop = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                    SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+
+                if (!desktop.IntersectsWith(new Rect(Left, Top, Width, CompactHeight)))
                 {
                     Left = work.Left + (work.Width - Width) / 2;
                     Top = work.Top;
@@ -2946,6 +2991,16 @@ namespace Aviqualizer
                 SetWindowRounding(false);
                 _settings.Compact = true;
                 RememberCompactSpot();
+
+                // the bar's lyric line is only kept up to date while the bar is out
+                if (_compactLyric)
+                {
+                    if (_sheet == null && _lyricsKey.Length > 0)
+                        _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
+
+                    _compactLyricText = string.Empty;
+                    UpdateCompactLyric();
+                }
             }
             else
             {
@@ -2966,6 +3021,63 @@ namespace Aviqualizer
                     Top = _expandedBounds.Top;
                 }
             }
+        }
+
+        /// <summary>
+        /// One click on the track text swaps it for the line being sung and back. The click is taken
+        /// here rather than left to the bar, so it can neither start a drag nor turn into the
+        /// double-click that reopens the full window: clicking that text never expands the app.
+        /// </summary>
+        private void CompactNowPlaying_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+
+            if (e.ClickCount == 1) SetCompactLyric(!_compactLyric);
+        }
+
+        private void SetCompactLyric(bool lyric)
+        {
+            _compactLyric = lyric;
+            _settings.CompactLyric = lyric;
+            _settings.Save();
+
+            CompactLyric.Visibility = lyric ? Visibility.Visible : Visibility.Collapsed;
+            CompactTrack.Visibility = lyric ? Visibility.Collapsed : Visibility.Visible;
+
+            // a track that was only ever asked for its title wants its lines now
+            if (lyric && _sheet == null && _lyricsKey.Length > 0)
+                _ = LoadLyricsAsync(_lyricsKey, _trackTitle, _trackArtist, _trackDuration);
+
+            _compactLyricText = string.Empty;
+            UpdateCompactLyric();
+        }
+
+        /// <summary>
+        /// The line being sung, alone, in the bar. A track with nothing to sing (instrumental, no
+        /// synced lyrics, still looking) leaves the track text up rather than a blank space.
+        /// </summary>
+        private void UpdateCompactLyric()
+        {
+            if (!_compactLyric) return;
+
+            string line = _lyricIndex >= 0 && _lyricIndex < _lyricTexts.Count ? _lyricTexts[_lyricIndex] : null;
+
+            if (string.IsNullOrWhiteSpace(line))
+                line = (CompactTitleRun.Text ?? string.Empty) + (CompactArtistRun.Text ?? string.Empty);
+
+            if (line == _compactLyricText) return;
+            _compactLyricText = line;
+            CompactLyric.Text = line;
+
+            // the new line arrives the way it does on the wall
+            CompactLyric.BeginAnimation(UIElement.OpacityProperty, null);
+            CompactLyric.Opacity = 1;
+            CompactLyric.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation
+            {
+                From = 0.4,
+                Duration = TimeSpan.FromMilliseconds(200),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
         }
 
         private void CompactBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -2998,6 +3110,14 @@ namespace Aviqualizer
         /// </summary>
         private void SnapCompactBar()
         {
+            // dropped on another screen, the bar takes the length that screen remembers
+            CompactSpot known = FindCompactSpot(MonitorKey());
+            if (known != null && known.Width > 1 && Math.Abs(known.Width - Width) > 0.5)
+            {
+                Width = known.Width;
+                RememberCompactSpot();
+            }
+
             IntPtr handle = new WindowInteropHelper(this).Handle;
 
             if (handle != IntPtr.Zero && GetWindowRect(handle, out NativeRect rect)
@@ -3086,6 +3206,9 @@ namespace Aviqualizer
         [DllImport("user32.dll")]
         private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMonitorInfoW")]
+        private static extern bool GetMonitorInfoEx(IntPtr monitor, ref MonitorInfoEx info);
+
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr handle, out NativeRect rect);
 
@@ -3107,6 +3230,18 @@ namespace Aviqualizer
             public int Left, Top, Right, Bottom;
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct MonitorInfoEx
+        {
+            public int Size;
+            public NativeRect Monitor;
+            public NativeRect Work;
+            public uint Flags;
+
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string Device;
+        }
+
         /// <summary>Remembers where the slim bar sits, so it reopens in the same place.</summary>
         private void RememberCompactSpot()
         {
@@ -3119,7 +3254,91 @@ namespace Aviqualizer
 
             _settings.CompactLeft = Left;
             _settings.CompactTop = Top;
+
+            // and file it under this screen, so each monitor keeps its own spot and length
+            string monitor = MonitorKey();
+            if (monitor.Length > 0)
+            {
+                CompactSpot spot = FindCompactSpot(monitor);
+                if (spot == null)
+                {
+                    spot = new CompactSpot { Monitor = monitor };
+                    _settings.CompactSpots.Add(spot);
+                }
+
+                spot.Left = Left;
+                spot.Top = Top;
+                spot.Width = Width;
+            }
+
             _settings.Save();
+        }
+
+        /// <summary>The spot filed under one monitor, or null when the bar has never been there.</summary>
+        private CompactSpot FindCompactSpot(string monitor)
+        {
+            if (string.IsNullOrEmpty(monitor)) return null;
+
+            return _settings.CompactSpots.FirstOrDefault(
+                spot => string.Equals(spot.Monitor, monitor, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// The spot the bar was last left in, whichever screen that was - what it reopens on when the
+        /// app starts straight into the bar, since the full window's screen is a different question.
+        /// </summary>
+        private CompactSpot LastCompactSpot()
+        {
+            if (_settings.CompactLeft is not double left || _settings.CompactTop is not double top) return null;
+
+            return _settings.CompactSpots.FirstOrDefault(spot =>
+                Math.Abs(spot.Left - left) < 0.5 && Math.Abs(spot.Top - top) < 0.5);
+        }
+
+        /// <summary>The name Windows gives the monitor the window is on, e.g. <c>\\.\DISPLAY1</c>.</summary>
+        private string MonitorKey()
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return string.Empty;
+
+            IntPtr monitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
+            if (monitor == IntPtr.Zero) return string.Empty;
+
+            var info = new MonitorInfoEx { Size = Marshal.SizeOf<MonitorInfoEx>() };
+            return GetMonitorInfoEx(monitor, ref info) ? info.Device ?? string.Empty : string.Empty;
+        }
+
+        /// <summary>The work area of the monitor the window is on, in the units the window draws in.</summary>
+        private Rect MonitorWorkArea()
+        {
+            if (!WindowMonitorWorkArea(out NativeRect work)) return SystemParameters.WorkArea;
+
+            (double scale, double offsetX, double offsetY) = DeviceMapping();
+
+            return new Rect(
+                (work.Left - offsetX) / scale,
+                (work.Top - offsetY) / scale,
+                (work.Right - work.Left) / scale,
+                (work.Bottom - work.Top) / scale);
+        }
+
+        /// <summary>
+        /// How this monitor turns the window's units into screen pixels, measured from the live
+        /// window: the scale between the two, and where the desktop's origin falls. A 3440 px screen
+        /// standing next to a 1920 px one does not share the primary monitor's numbers.
+        /// </summary>
+        private (double Scale, double OffsetX, double OffsetY) DeviceMapping()
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+
+            if (handle != IntPtr.Zero && GetWindowRect(handle, out NativeRect rect)
+                && ActualWidth > 1 && ActualHeight > 1)
+            {
+                double scale = (rect.Right - rect.Left) / ActualWidth;
+                if (scale > 0) return (scale, rect.Left - Left * scale, rect.Top - Top * scale);
+            }
+
+            return (1, 0, 0);
         }
 
         // ---------- compact transport ----------
