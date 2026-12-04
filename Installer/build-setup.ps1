@@ -1,4 +1,4 @@
-# Builds dist\AviqualizerSetup.exe:
+# Builds dist\AviqualizerSetupv<version>.exe, the name the release asset carries:
 #   1. publishes Aviqualizer into a temp folder
 #   2. zips that as the app payload (embedded in the setup EXE)
 #   3. copies the VB-CABLE package as the cable payload (when present)
@@ -52,6 +52,9 @@ Write-Host 'Publishing the setup EXE...'
 & $dotnet publish $setupProject -c Release -o $dist --nologo -p:Version=$appVersion
 if ($LASTEXITCODE -ne 0) { throw 'setup publish failed' }
 
-$exe = Join-Path $dist 'AviqualizerSetup.exe'
+# the release assets carry their version (AviqualizerSetupv1.2.1.exe), so the build does too
+$exe = Join-Path $dist ("AviqualizerSetupv{0}.exe" -f $appVersion)
+$built = Join-Path $dist 'AviqualizerSetup.exe'
+if (Test-Path $built) { Move-Item $built $exe -Force }
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 2)
 Write-Host ("setup EXE: {0} ({1} MB)" -f $exe, $size)

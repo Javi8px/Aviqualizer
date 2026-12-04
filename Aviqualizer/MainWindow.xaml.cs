@@ -2507,13 +2507,15 @@ namespace Aviqualizer
             string current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
             bool isSetup = _updateUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
-            var answer = MessageBox.Show(this,
-                "Install Aviqualizer " + _updateVersion + " now?\n\n"
-                + "Aviqualizer closes while the setup runs, then opens again. "
-                + "Choose No to stay on " + current + ".",
-                "Install update", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            // the app's own question rather than a Windows box: same plate, heading and buttons
+            // as the save-preset dialog, so it belongs to the window it is asked over
+            var question = new Controls.ConfirmDialog("Install update",
+                "Install Aviqualizer " + _updateVersion + " now?",
+                "Aviqualizer closes while the setup runs, then opens again on the new version. "
+                + "Cancel keeps you on " + current + ".",
+                "Install") { Owner = this };
 
-            if (answer != MessageBoxResult.Yes) return;
+            if (question.ShowDialog() != true) return;
 
             if (!isSetup)
             {

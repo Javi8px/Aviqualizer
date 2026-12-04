@@ -71,7 +71,7 @@ cd Aviqualizer
 
 `Installer/build-setup.ps1` publishes the app, packs it (together with the VB-CABLE
 package from `Installer/driver/`) into the setup payload and writes the single-file
-`dist/AviqualizerSetup.exe`.
+`dist/AviqualizerSetupv<version>.exe`.
 
 The setup installs to `%ProgramFiles%\Aviqualizer`, adds a Start menu shortcut, an
 optional desktop shortcut, an optional run-at-login entry (which starts the app in
