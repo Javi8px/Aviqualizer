@@ -70,26 +70,21 @@
                              Foreground="{DynamicResource ThemeTextSoft}"/>
                     </TextBlock>
 
-                    <!-- the words: the sung line in the theme's accent, the ones to come faded after
-                         it, laid out by the window and glided along as the song moves on. Nothing to
-                         sing leaves the track text up instead. -->
+                    <!-- the words: one line of them after another, all set the same, travelling left
+                         at the pace the song gives them. Nothing to sing leaves the track text up
+                         instead. -->
                     <Border x:Name="CompactLyricHost" Visibility="Collapsed" ClipToBounds="True"
                             IsHitTestVisible="False" VerticalAlignment="Center" Height="17">
-                        <!-- a line just sung dissolves into the left edge instead of being cut off
-                             against the spectrum -->
-                        <Border.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#00FFFFFF" Offset="0"/>
-                                <GradientStop Color="#FFFFFFFF" Offset="0.16"/>
-                                <GradientStop Color="#FFFFFFFF" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.OpacityMask>
-                        <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <StackPanel.RenderTransform>
-                                <TranslateTransform x:Name="CompactLyricShift"/>
-                            </StackPanel.RenderTransform>
-                        </StackPanel>
+                        <!-- a canvas: the row is wider than the bar by design, and a panel here would
+                             report that width to the window and push it out -->
+                        <Canvas x:Name="CompactLyricStage" ClipToBounds="True">
+                            <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal" Height="17"
+                                        Canvas.Left="0" Canvas.Top="0">
+                                <StackPanel.RenderTransform>
+                                    <TranslateTransform x:Name="CompactLyricShift"/>
+                                </StackPanel.RenderTransform>
+                            </StackPanel>
+                        </Canvas>
                     </Border>
                 </Grid>
 
