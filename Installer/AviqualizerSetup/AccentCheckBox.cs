@@ -4,11 +4,16 @@ using System.Windows.Forms;
 
 namespace AviqualizerSetup
 {
-    /// <summary>Checkbox drawn in the app palette, so no blue native tick appears in setup.</summary>
+    /// <summary>
+    /// The app's SquareCheck, drawn here so setup carries no native blue tick: an 18 px box with
+    /// 4 px corners, the matte black bezel rim while empty, and — when ticked — the "green pill"
+    /// fill (Retro's flat green), its glow, and a PillInk tick. The rim lights up on hover.
+    /// </summary>
     internal sealed class AccentCheckBox : CheckBox
     {
-        private const int BoxSize = 16;
-        private const int Gap = 8;
+        private const int BoxSize = 18;
+        private const int Gap = 10;
+        private const int Radius = 4;
 
         private bool _hot;
 
@@ -17,7 +22,7 @@ namespace AviqualizerSetup
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Color.Black;
-            ForeColor = Color.FromArgb(0xFF, 0xF1, 0xDE);
+            ForeColor = InstTheme.Text;
             Font = new Font("Segoe UI", 9.5f);
         }
 
@@ -39,41 +44,59 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
             CarbonSurface.PaintBehind(g, this);
 
             int top = (Height - BoxSize) / 2;
             Rectangle box = new Rectangle(0, top, BoxSize, BoxSize);
 
-            using (GraphicsPath path = Rounded(box, 4))
+            if (Checked) PaintGlow(g, box);
+
+            using (GraphicsPath path = Rounded(box, Radius))
             {
                 if (Checked)
                 {
-                    using (LinearGradientBrush fill = InstTheme.Gradient(box, InstTheme.PillBlend()))
+                    if (InstTheme.IsRetro)
                     {
+                        using var fill = new SolidBrush(InstTheme.RetroGreen);
                         g.FillPath(fill, path);
                     }
-
-                    using Pen tick = new Pen(InstTheme.ButtonText, 1.9f)
+                    else
                     {
-                        StartCap = LineCap.Round,
-                        EndCap = LineCap.Round,
-                        LineJoin = LineJoin.Round
-                    };
-                    g.DrawLines(tick, new[]
-                    {
-                        new PointF(box.X + 3.6f, box.Y + 8.2f),
-                        new PointF(box.X + 6.9f, box.Y + 11.4f),
-                        new PointF(box.X + 12.4f, box.Y + 4.6f)
-                    });
+                        using LinearGradientBrush fill = InstTheme.Gradient(box, InstTheme.PillBlend());
+                        g.FillPath(fill, path);
+                    }
                 }
                 else
                 {
-                    using (SolidBrush fill = new SolidBrush(InstTheme.Field))
-                        g.FillPath(fill, path);
-
-                    using Pen stroke = new Pen(_hot ? InstTheme.LineHot : InstTheme.Line);
+                    using LinearGradientBrush rim = InstTheme.Gradient(
+                        box, InstTheme.BezelBlackBlend(), 90f);
+                    using var stroke = new Pen(rim, 1f);
                     g.DrawPath(stroke, path);
                 }
+
+                if (_hot)
+                {
+                    using var lit = new Pen(InstTheme.HoverRim, 1f);
+                    g.DrawPath(lit, path);
+                }
+            }
+
+            if (Checked)
+            {
+                // the app's tick geometry, scaled onto the 18 px box
+                using var tick = new Pen(InstTheme.PillInk, 2f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round,
+                    LineJoin = LineJoin.Round
+                };
+                g.DrawLines(tick, new[]
+                {
+                    new PointF(box.X + 4.2f, box.Y + 9.6f),
+                    new PointF(box.X + 7.5f, box.Y + 12.9f),
+                    new PointF(box.X + 14.2f, box.Y + 6.0f)
+                });
             }
 
             int textLeft = BoxSize + Gap;
@@ -81,6 +104,17 @@ namespace AviqualizerSetup
                 new Rectangle(textLeft, 0, Width - textLeft, Height),
                 Enabled ? ForeColor : InstTheme.DisabledText,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+
+        /// <summary>Soft ring standing in for the app's 10 px green drop shadow.</summary>
+        private static void PaintGlow(Graphics g, Rectangle box)
+        {
+            for (int i = 5; i >= 1; i--)
+            {
+                using GraphicsPath ring = Rounded(Rectangle.Inflate(box, i, i), Radius + i);
+                using var brush = new SolidBrush(Color.FromArgb(55 - i * 8, InstTheme.CheckGlow));
+                g.FillPath(brush, ring);
+            }
         }
 
         private static GraphicsPath Rounded(Rectangle bounds, int radius)

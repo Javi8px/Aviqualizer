@@ -255,7 +255,7 @@ namespace AviqualizerSetup
             {
                 box.Location = new Point(26, y);
                 box.AutoSize = false;
-                box.Size = new Size(24 + TextRenderer.MeasureText(box.Text, box.Font).Width, 22);
+                box.Size = new Size(28 + TextRenderer.MeasureText(box.Text, box.Font).Width, 22);
                 box.ForeColor = Foreground;
                 y += 26;
             }

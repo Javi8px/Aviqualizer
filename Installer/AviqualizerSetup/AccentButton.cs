@@ -5,13 +5,13 @@ using System.Windows.Forms;
 namespace AviqualizerSetup
 {
     /// <summary>
-    /// Primary button painted like the app's selected tab: the diagonal EmberGradient
-    /// from App.xaml, a light border and dark label text.
+    /// Primary button painted like the app's AccentButton: a 6 px pill filled with the
+    /// EmberGradient (Retro gets the solid red of the app's Settings button), a soft glow of the
+    /// palette accent, and PillInk on top — bright ink normally, black on Retro's flat fills.
+    /// Under the pointer the app shows a 1 px edge in ButtonHoverEdge.
     /// </summary>
     internal sealed class AccentButton : Button
     {
-        // the fill is the app's EmberGradient (or the retro ladder) from InstTheme,
-        // so the button follows the swatch the user picked in the installer
         private bool _hot;
 
         public AccentButton()
@@ -43,54 +43,56 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
             CarbonSurface.PaintBehind(g, this);
 
             Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
 
-            // the 6 px margin lets the app's accent glow live inside the control, since a
-            // WinForms paint is clipped to its own rectangle
-            Rectangle inner = Rectangle.Inflate(bounds, -6, -6);
+            // the margin holds the app's 16 px glow, which a WinForms paint would otherwise clip
+            Rectangle inner = Rectangle.Inflate(bounds, -5, -5);
 
-            if (Enabled)
-            {
-                using var halo = new SolidBrush(Color.FromArgb(14, InstTheme.Accent));
-                for (int i = 5; i >= 1; i--)
-                using (GraphicsPath ring = Rounded(Rectangle.Inflate(inner, i, i), 8 + i))
-                    g.FillPath(halo, ring);
-            }
+            if (Enabled) PaintGlow(g, inner);
 
-            using (GraphicsPath path = Rounded(inner, 8))
+            using (GraphicsPath path = Rounded(inner, 6))
             {
-                using (LinearGradientBrush fill = InstTheme.Gradient(
-                    inner, Scaled(InstTheme.PillBlend(), Enabled ? 1f : 0.55f)))
+                if (InstTheme.IsRetro)
+                {
+                    using var fill = new SolidBrush(InstTheme.RetroRed);
                     g.FillPath(fill, path);
+                }
+                else
+                {
+                    using LinearGradientBrush fill = InstTheme.Gradient(inner, InstTheme.PillBlend());
+                    g.FillPath(fill, path);
+                }
 
-                using Pen stroke = new Pen(Enabled
-                    ? (_hot ? InstTheme.Text : InstTheme.AccentStrong)
-                    : InstTheme.Line);
-                g.DrawPath(stroke, path);
+                // the app's pill has no stroke of its own; the edge only appears on hover
+                if (_hot)
+                {
+                    using var edge = new Pen(InstTheme.HoverEdge);
+                    g.DrawPath(edge, path);
+                }
             }
 
-            Color textColor = Enabled ? InstTheme.ButtonText : InstTheme.DisabledText;
+            Color textColor = Enabled ? InstTheme.PillInk : InstTheme.DisabledText;
             TextRenderer.DrawText(g, Text, Font, inner, textColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 
-        /// <summary>The palette's gradient, dimmed while the button is disabled.</summary>
-        private static ColorBlend Scaled(ColorBlend blend, float scale)
+        /// <summary>Soft halo in the fill's own colour, standing in for the app's 16 px drop shadow.</summary>
+        private static void PaintGlow(Graphics g, Rectangle inner)
         {
-            if (scale >= 0.999f) return blend;
+            Color glow = InstTheme.AccentGlow;
 
-            Color[] colors = new Color[blend.Colors.Length];
-            for (int i = 0; i < colors.Length; i++)
+            for (int i = 8; i >= 1; i--)
             {
-                colors[i] = Color.FromArgb(
-                    (int)(blend.Colors[i].R * scale),
-                    (int)(blend.Colors[i].G * scale),
-                    (int)(blend.Colors[i].B * scale));
-            }
+                int alpha = 42 - i * 5;
+                if (alpha <= 0) continue;
 
-            return new ColorBlend(colors.Length) { Colors = colors, Positions = blend.Positions };
+                using GraphicsPath ring = Rounded(Rectangle.Inflate(inner, i, i), 6 + i);
+                using var brush = new SolidBrush(Color.FromArgb(alpha, glow));
+                g.FillPath(brush, ring);
+            }
         }
 
         private static GraphicsPath Rounded(Rectangle bounds, int radius)

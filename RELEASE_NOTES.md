@@ -36,7 +36,11 @@ app rather than for the code.
   that are not in use, and its header wordmark now wears the app's own gradient — dark ember to pale
   metal, or the three solid Retro blocks — instead of a diagonal wash across the letters. The rest of
   the window follows: the app's carbon weave behind everything, its 3 px steel bezel round the edge,
-  and the folder field and log sitting on the same rounded 40 % smoke cards as the app's panels.
+  and the folder field and log sitting on the same rounded 40 % smoke cards as the app's panels
+  (a 1 px matte black rim over 40 % smoke, 6 px corners). The controls are the app's own too —
+  Install is the AccentButton pill (the ember gradient, or Retro's solid red with black ink), Browse
+  is the GhostButton plate that only lights its rim, and the tick boxes are the 18 px SquareCheck
+  with the bezel rim when empty, the green pill and glowing tick when set.
 - **The manual is rewritten for 1.2.** Every app capture is taken again from this build, and the book
   gains a page on the wall's track bar and lyrics, a page on the three bezel metals, a Dim Lights
   before-and-after, the save-preset dialog, and the new installer shots. Requirements now read

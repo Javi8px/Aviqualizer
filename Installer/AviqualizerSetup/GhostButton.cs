@@ -5,8 +5,10 @@ using System.Windows.Forms;
 namespace AviqualizerSetup
 {
     /// <summary>
-    /// Secondary button painted like the app's GhostButton: dark card fill, 1 px line,
-    /// 8 px corners, and a themed hover that lightens the fill and the border.
+    /// Secondary button painted like the app's GhostButton — the same treatment as the Settings
+    /// tab's "Check for updates": a black plate with 6 px corners and the matte black bezel rim,
+    /// whose interior never changes; only the rim lights up under the pointer (the palette accent,
+    /// or the frame's metal lip in Retro).
     /// </summary>
     internal sealed class GhostButton : Button
     {
@@ -16,7 +18,7 @@ namespace AviqualizerSetup
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            BackColor = InstTheme.Surface;
+            BackColor = Color.Black;
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             Font = new Font("Segoe UI", 9.5f);
@@ -41,17 +43,26 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
             CarbonSurface.PaintBehind(g, this);
 
             Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
 
-            using (GraphicsPath path = Rounded(bounds, 8))
+            using (GraphicsPath path = Rounded(bounds, 6))
             {
-                using (SolidBrush fill = new SolidBrush(_hot ? InstTheme.Hover : InstTheme.Card))
+                using (var fill = new SolidBrush(Color.Black))
                     g.FillPath(fill, path);
 
-                using Pen stroke = new Pen(_hot ? InstTheme.Accent : InstTheme.Line);
-                g.DrawPath(stroke, path);
+                using (LinearGradientBrush rim = InstTheme.Gradient(
+                    bounds, InstTheme.BezelBlackBlend(), 90f))
+                using (var stroke = new Pen(rim, 1f))
+                    g.DrawPath(stroke, path);
+
+                if (_hot)
+                {
+                    using var lit = new Pen(InstTheme.HoverRim, 1f);
+                    g.DrawPath(lit, path);
+                }
             }
 
             TextRenderer.DrawText(g, Text, Font, bounds,

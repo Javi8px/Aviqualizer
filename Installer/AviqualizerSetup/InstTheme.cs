@@ -84,6 +84,42 @@ namespace AviqualizerSetup
 
         public static Color DisabledText => Color.FromArgb(0x8E, 0x6C, 0x55);
 
+        // ---- pill ink and the chrome the app wraps its buttons and panels in ----
+
+        /// <summary>Text on a filled pill: bright ink everywhere, black on Retro's flat ladder.</summary>
+        public static Color PillInk => IsRetro ? Color.Black : Color.FromArgb(0xFF, 0xF6, 0xEA);
+
+        /// <summary>
+        /// The matte black bezel the app puts round outlined buttons, checked boxes and panels:
+        /// near-black sides with a whisper of grey at the lips. Mapped over the control's height.
+        /// </summary>
+        public static ColorBlend BezelBlackBlend() => Blend(
+            new[]
+            {
+                Color.FromArgb(0x33, 0x33, 0x33),
+                Color.FromArgb(0x2A, 0x2A, 0x2A),
+                Color.FromArgb(0x24, 0x24, 0x24),
+                Color.FromArgb(0x1F, 0x1F, 0x1F),
+                Color.FromArgb(0x24, 0x24, 0x24),
+                Color.FromArgb(0x2A, 0x2A, 0x2A),
+                Color.FromArgb(0x33, 0x33, 0x33)
+            },
+            new[] { 0f, 0.008f, 0.02f, 0.5f, 0.98f, 0.992f, 1f });
+
+        /// <summary>
+        /// The rim an outlined button lights up with under the pointer: the palette accent
+        /// normally, and in Retro the metal lip of the window frame.
+        /// </summary>
+        public static Color HoverRim => IsRetro ? Color.FromArgb(0xB4, 0xB4, 0xB4) : Accent;
+
+        /// <summary>The accent pill's edge flash on hover: a lighter red in Retro, bright ink elsewhere.</summary>
+        public static Color HoverEdge => IsRetro ? Color.FromArgb(0xFF, 0x7A, 0x55) : Text;
+
+        /// <summary>The glow behind a filled pill or a checked box.</summary>
+        public static Color AccentGlow => IsRetro ? RetroRed : Accent;
+
+        public static Color CheckGlow => IsRetro ? RetroGreen : Accent;
+
         // ---- gradients ----
 
         /// <summary>The selected-tab pill: green → amber → red in retro, the ember ramp otherwise.</summary>
