@@ -970,9 +970,13 @@ namespace AviqualizerSetup
                 log("Could not place the uninstaller: " + ex.Message);
             }
 
+            // the setup is built with the app's version (build-setup.ps1 passes -p:Version=),
+            // so the entry in Apps & features follows its own build number, not a literal
+            string version = typeof(SetupEngine).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+
             using RegistryKey key = Registry.LocalMachine.CreateSubKey(UninstallKey);
             key.SetValue("DisplayName", Product);
-            key.SetValue("DisplayVersion", "1.2.1");
+            key.SetValue("DisplayVersion", version);
             key.SetValue("Publisher", Product);
             key.SetValue("DisplayIcon", appExe);
             key.SetValue("InstallLocation", installDir);
