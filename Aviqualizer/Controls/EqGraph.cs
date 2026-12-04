@@ -55,6 +55,13 @@ namespace Aviqualizer.Controls
                 RebuildBrushes();
                 PaletteChanged?.Invoke(null, EventArgs.Empty);
             };
+
+            // the lit part of every fader follows the Dim Lights slider
+            Theme.DimChanged += (_, __) =>
+            {
+                RebuildBrushes();
+                PaletteChanged?.Invoke(null, EventArgs.Empty);
+            };
         }
 
         private static void RebuildBrushes()
@@ -98,18 +105,20 @@ namespace Aviqualizer.Controls
             // three 1 px tone lines per side of the lit fill, dark at the rim and
             // lighter inwards, so the column reads with depth in every palette
             var toneBrushes = new Brush[3];
+            // the depth lines are drawn in the fill's own colour, so they dim with it
+            Color tint = Theme.Dim(fillColour);
             var shade = Color.FromRgb(
-                (byte)(fillColour.R * 0.22),
-                (byte)(fillColour.G * 0.22),
-                (byte)(fillColour.B * 0.22));
+                (byte)(tint.R * 0.22),
+                (byte)(tint.G * 0.22),
+                (byte)(tint.B * 0.22));
             double[] mix = { 0.62, 0.42, 0.22 };
             for (int i = 0; i < toneBrushes.Length; i++)
             {
                 double t = mix[i];
                 toneBrushes[i] = Frozen(Color.FromRgb(
-                    (byte)Math.Round(fillColour.R + (shade.R - fillColour.R) * t),
-                    (byte)Math.Round(fillColour.G + (shade.G - fillColour.G) * t),
-                    (byte)Math.Round(fillColour.B + (shade.B - fillColour.B) * t)));
+                    (byte)Math.Round(tint.R + (shade.R - tint.R) * t),
+                    (byte)Math.Round(tint.G + (shade.G - tint.G) * t),
+                    (byte)Math.Round(tint.B + (shade.B - tint.B) * t)));
             }
             FaderTone = toneBrushes;
 
@@ -426,7 +435,7 @@ namespace Aviqualizer.Controls
         private static Brush CreateFaderFill()
         {
             // the retro fill is a flat colour from the ladder palette, not a shaded gradient
-            if (Theme.IsRetro) return Frozen(Theme.RetroRed);
+            if (Theme.IsRetro) return Frozen(Theme.Dim(Theme.RetroRed));
 
             var brush = new LinearGradientBrush
             {
@@ -434,9 +443,9 @@ namespace Aviqualizer.Controls
                 EndPoint = new Point(0, 1)
             };
             // one clean, saturated colour that only shades slightly, like the reference fill
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0xB2, 0x54)), 0));
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22)), 0.55));
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xD6, 0x5E, 0x08)), 1));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0xFF, 0xB2, 0x54))), 0));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22))), 0.55));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0xD6, 0x5E, 0x08))), 1));
             brush.Freeze();
             return brush;
         }

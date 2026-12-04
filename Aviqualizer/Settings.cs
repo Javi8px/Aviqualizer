@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Aviqualizer
 {
@@ -17,6 +18,27 @@ namespace Aviqualizer
 
         /// <summary>Which metal the bezel is made of: "silver", "gold" or "black".</summary>
         public string Bezel { get; set; } = "silver";
+
+        /// <summary>The full-screen visualiser carries the track bar along its top.</summary>
+        public bool FullScreenNowPlaying { get; set; } = true;
+
+        /// <summary>The full-screen visualiser carries the three lyric lines under the wall.</summary>
+        public bool FullScreenLyrics { get; set; } = true;
+
+        /// <summary>
+        /// The single switch both above grew out of. Only read, so an install from before the
+        /// split keeps whatever it was set to without writing the old key back.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? FullScreenInfo { get; set; }
+
+        /// <summary>
+        /// Where the full window last sat. Written as the window moves rather than on shutdown, so
+        /// the spot survives a forced close, and the app reopens on the same monitor.
+        /// </summary>
+        public double? WindowLeft { get; set; }
+
+        public double? WindowTop { get; set; }
 
         /// <summary>The slim bar was on screen when the app last closed.</summary>
         public bool Compact { get; set; }
@@ -37,7 +59,18 @@ namespace Aviqualizer
             {
                 if (!File.Exists(FilePath)) return new Settings();
 
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+                Settings loaded = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath))
+                    ?? new Settings();
+
+                // one switch used to drive both halves of the wall
+                if (loaded.FullScreenInfo is bool legacy)
+                {
+                    loaded.FullScreenNowPlaying = legacy;
+                    loaded.FullScreenLyrics = legacy;
+                    loaded.FullScreenInfo = null;
+                }
+
+                return loaded;
             }
             catch
             {

@@ -14,6 +14,14 @@ namespace Aviqualizer.Controls
         private const double TrackY = 39;
         private const double KnobRadius = 9.5;
 
+        /// <summary>
+        /// How far down the row the label and its readout sit. They were drawn at the very top of
+        /// the 54 px row, which left a wide gap above the track; dropping them keeps the name and
+        /// the number level with each other and closer to the bar they belong to. The help sheet
+        /// reads this too, so its headings stay level with the labels.
+        /// </summary>
+        public const double LabelTop = 11;
+
         private static Brush LabelBrush;
         private static Brush ValueBrush;
         private static Brush DimBrush;
@@ -33,12 +41,19 @@ namespace Aviqualizer.Controls
                 RebuildBrushes();
                 PaletteChanged?.Invoke(null, EventArgs.Empty);
             };
+
+            // the filled part of the track follows the Dim Lights slider
+            Theme.DimChanged += (_, __) =>
+            {
+                RebuildBrushes();
+                PaletteChanged?.Invoke(null, EventArgs.Empty);
+            };
         }
 
         private static void RebuildBrushes()
         {
             LabelBrush = Frozen(Theme.Shift(Color.FromRgb(0xEA, 0xD6, 0xC4)));
-            ValueBrush = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xBE, 0x76)));
+            ValueBrush = Frozen(Theme.Dim(Theme.Shift(Color.FromRgb(0xFF, 0xBE, 0x76))));
             // in retro the unfilled track is dark green so it belongs with the green fill
             DimBrush = Theme.IsRetro
                 ? Frozen(Color.FromRgb(0x0A, 0x2E, 0x06))
@@ -49,7 +64,7 @@ namespace Aviqualizer.Controls
             KnobFace = Vertical(Color.FromRgb(0x14, 0x14, 0x18), Color.FromRgb(0x00, 0x00, 0x00));
             KnobShadow = Frozen(Color.FromArgb(0xAA, 0x00, 0x00, 0x00));
             KnobRing = FrozenPen(Color.FromRgb(0x04, 0x04, 0x06), 1.6);
-            KnobGrip = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xE2, 0xA6), Theme.RetroGreen), 1.4);
+            KnobGrip = FrozenPen(Theme.Dim(Theme.Accent(Color.FromRgb(0xFF, 0xE2, 0xA6), Theme.RetroGreen)), 1.4);
         }
 
         private static readonly Typeface Face = new Typeface(UiFont.Family,
@@ -74,7 +89,7 @@ namespace Aviqualizer.Controls
             get => _value;
             set
             {
-                double clamped = Math.Clamp(value, MinValue, MaxValue);
+                double clamped = Math.Clamp(Snap(value), MinValue, MaxValue);
                 if (Math.Abs(clamped - _value) < 0.0001) return;
                 _value = clamped;
                 InvalidateVisual();
@@ -94,7 +109,7 @@ namespace Aviqualizer.Controls
 
         public void SetValueSilent(double value)
         {
-            _value = Math.Clamp(value, MinValue, MaxValue);
+            _value = Math.Clamp(Snap(value), MinValue, MaxValue);
             InvalidateVisual();
         }
 
@@ -122,7 +137,23 @@ namespace Aviqualizer.Controls
             e.Handled = true;
         }
 
-        private double Step => (MaxValue - MinValue) / 20.0;
+        /// <summary>
+        /// One stop of the readout's own scale: 1 on a whole-number slider, 0.1 on one that shows a
+        /// decimal. The handle never steps by less than that, so every stop moves the number on
+        /// screen. Without it a 0-10 slider stepped in halves while showing whole numbers: the top
+        /// two stops both read "10" though only the last gave the engine a full 10.
+        /// </summary>
+        private double DisplayUnit => Math.Pow(10, -Math.Clamp(Decimals, 0, 6));
+
+        private double Step => Math.Max(DisplayUnit, (MaxValue - MinValue) / 20.0);
+
+        /// <summary>Rounds to what the readout can show, so the number is the value the engine gets.</summary>
+        private double Snap(double value)
+        {
+            double unit = DisplayUnit;
+            double snapped = Math.Round(value / unit) * unit;
+            return Decimals > 0 ? Math.Round(snapped, Decimals) : snapped;
+        }
 
         private void SetFromPoint(double x)
         {
@@ -143,7 +174,7 @@ namespace Aviqualizer.Controls
 
             var label = new FormattedText(Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 Face, 12.5, LabelBrush, dpi);
-            dc.DrawText(label, new Point(0, 1));
+            dc.DrawText(label, new Point(0, LabelTop));
 
             string text = _value.ToString("F" + Decimals, CultureInfo.InvariantCulture);
             if (SignPositive && _value > 0.0001) text = "+" + text;
@@ -151,7 +182,7 @@ namespace Aviqualizer.Controls
 
             var readout = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 Face, 11.5, ValueBrush, dpi);
-            dc.DrawText(readout, new Point(w - readout.Width, 2));
+            dc.DrawText(readout, new Point(w - readout.Width, LabelTop + 1));
 
             double trackWidth = w - TrackLeft - TrackRightPad;
             double t = MaxValue - MinValue <= 0 ? 0 : (_value - MinValue) / (MaxValue - MinValue);
@@ -182,16 +213,16 @@ namespace Aviqualizer.Controls
         private static Brush CreateFillBrush()
         {
             // flat retro green, matching the EQ's faders in that palette
-            if (Theme.IsRetro) return Frozen(Theme.RetroGreen);
+            if (Theme.IsRetro) return Frozen(Theme.Dim(Theme.RetroGreen));
 
             var brush = new LinearGradientBrush
             {
                 StartPoint = new Point(0, 0.5),
                 EndPoint = new Point(1, 0.5)
             };
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0x8E, 0x2C, 0x04)), 0));
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22)), 0.7));
-            brush.GradientStops.Add(new GradientStop(Theme.Shift(Color.FromRgb(0xFF, 0xC0, 0x78)), 1));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0x8E, 0x2C, 0x04))), 0));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22))), 0.7));
+            brush.GradientStops.Add(new GradientStop(Theme.Dim(Theme.Shift(Color.FromRgb(0xFF, 0xC0, 0x78))), 1));
             brush.Freeze();
             return brush;
         }

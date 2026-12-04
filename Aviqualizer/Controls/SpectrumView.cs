@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -61,6 +61,18 @@ namespace Aviqualizer.Controls
             new SolidColorBrush[3]
         };
 
+        // one shade darker than Dim[0]: what the window's own visualiser draws above the lit
+        // blocks, so the unlit ladder recedes a little. The full-screen wall never uses these,
+        // and neither does Retro, which keeps its own green / yellow / red steps exactly.
+        private static readonly SolidColorBrush[] DimSoft = new SolidColorBrush[3];
+
+        // the lit colours after the Dim Lights slider has pulled them down, per palette and band
+        private readonly SolidColorBrush[][] _litDim =
+        {
+            new SolidColorBrush[3],
+            new SolidColorBrush[3]
+        };
+
         private static Brush AxisBrush;
 
         private static readonly Typeface AxisFace = new Typeface(UiFont.Family,
@@ -81,11 +93,15 @@ namespace Aviqualizer.Controls
         private double _centerPad;
         private double _mirrorGap;
         private double _topPad;
+        private double _verticalShift;
         private int _mirrorRows;
         private int _dropTicks = CapDropTicks;
         private bool _stereo;
         private bool _fadedGradient;
         private bool _hzScale;
+        private bool _softUnlit;
+        private bool _followDim;
+        private double _litDimBuilt = -1;
 
         /// <summary>False: the app's palette. True: the retro green/yellow/red ladder.</summary>
         public bool Retro
@@ -122,6 +138,37 @@ namespace Aviqualizer.Controls
             {
                 if (_mirror == value) return;
                 _mirror = value;
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>
+        /// Draws the unlit steps a shade darker than the palette's own. Only the window's
+        /// visualiser asks for this: the full-screen wall and every Retro palette keep their steps.
+        /// </summary>
+        public bool SoftUnlit
+        {
+            get => _softUnlit;
+            set
+            {
+                if (_softUnlit == value) return;
+                _softUnlit = value;
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>
+        /// Follows the window's Dim Lights slider: the lit blocks are pulled towards the panel's
+        /// near-black. The full-screen wall leaves this off, so it keeps its full-brightness colour.
+        /// </summary>
+        public bool DimLights
+        {
+            get => _followDim;
+            set
+            {
+                if (_followDim == value) return;
+                _followDim = value;
+                _litDimBuilt = -1;
                 InvalidateVisual();
             }
         }
@@ -266,6 +313,21 @@ namespace Aviqualizer.Controls
         }
 
         /// <summary>
+        /// Pushes the whole wall down by this many pixels, reflection and all: the bars and
+        /// their mirror sit a little below the middle of the screen rather than straddling it.
+        /// </summary>
+        public double VerticalShift
+        {
+            get => _verticalShift;
+            set
+            {
+                if (Math.Abs(_verticalShift - value) < 0.5) return;
+                _verticalShift = Math.Clamp(value, -400, 400);
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>
         /// Share of the height left black above the tallest possible bar: it shrinks the whole
         /// ladder without moving its foot, so the wall sits smaller on the screen.
         /// </summary>
@@ -366,6 +428,16 @@ namespace Aviqualizer.Controls
             Dim[0][1] = Frozen(Theme.Shift(Color.FromRgb(0x4A, 0x2A, 0x13)));
             Dim[0][2] = Frozen(Theme.Shift(Color.FromRgb(0x4A, 0x2A, 0x13)));
 
+            // the same steps, a shade darker: the window's unlit ladder above the lit blocks
+            for (int band = 0; band < DimSoft.Length; band++)
+            {
+                Color step = Dim[0][band].Color;
+                DimSoft[band] = Frozen(Color.FromRgb(
+                    (byte)Math.Round(step.R * 0.82),
+                    (byte)Math.Round(step.G * 0.82),
+                    (byte)Math.Round(step.B * 0.82)));
+            }
+
             // retro palette: the clip's green / yellow / red with its dark unlit steps
             Lit[1][0] = Frozen(Color.FromRgb(0x22, 0xD4, 0x0F));
             Lit[1][1] = Frozen(Color.FromRgb(0xFF, 0xD4, 0x00));
@@ -385,7 +457,18 @@ namespace Aviqualizer.Controls
         public SpectrumView()
         {
             SizeChanged += (_, __) => InvalidateVisual();
-            PaletteChanged += (_, __) => InvalidateVisual();
+            PaletteChanged += (_, __) =>
+            {
+                // the dimmed lit brushes are built from the palette's brushes: drop them here
+                _litDimBuilt = -1;
+                InvalidateVisual();
+            };
+            Theme.DimChanged += (_, __) =>
+            {
+                if (!_followDim) return;
+                _litDimBuilt = -1;
+                InvalidateVisual();
+            };
             IsHitTestVisible = false;   // the border around it takes the clicks
         }
 
@@ -619,17 +702,35 @@ namespace Aviqualizer.Controls
                 }
             }
 
+            bool shifted = _verticalShift != 0;
+            if (shifted) dc.PushTransform(new TranslateTransform(0, _verticalShift));
+
             DrawLadder(false);
 
             if (_mirror)
             {
                 // the bars' foot is the mirror line: the same pillars hang under it, fading to
                 // the black as they fall, so the lit top half stays the one that reads
-                // the fade covers whatever the reflection actually occupies, so a short
-                // shadow fades out over its own few rows
-                double tail = _mirrorRows > 0
-                    ? _mirrorRows * (stepHeight + gap)
-                    : h;
+                // the fade has to end where the reflection ends — spread over the whole ladder it
+                // barely dimmed across the rows that are actually drawn, and the brighter blocks
+                // deep in the mirror then outshone the green ones at the waterline
+                int deepest = 0;
+                for (int g = 0; g < groups; g++)
+                {
+                    int head = g * MaxColumns;
+                    for (int i = 0; i < columns; i++)
+                    {
+                        int rows = Math.Max(
+                            Math.Min(_lit[head + i], steps),
+                            Math.Min(_cap[head + i], steps - 1) + 1);
+                        if (rows > deepest) deepest = rows;
+                    }
+                }
+                if (_mirrorRows > 0) deepest = Math.Min(deepest, _mirrorRows);
+
+                double tail = deepest > 0
+                    ? deepest * (stepHeight + gap) - gap
+                    : stepHeight;
 
                 var fade = new LinearGradientBrush
                 {
@@ -637,11 +738,14 @@ namespace Aviqualizer.Controls
                     StartPoint = new Point(0, h + _mirrorGap),
                     EndPoint = new Point(0, h + _mirrorGap + tail)
                 };
-                // bright enough to read as a shadow under the bars, then a steeper tail so the
-                // far rows sink into the black
-                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x22, 0, 0, 0), 0));
-                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x0E, 0, 0, 0), 0.45));
-                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x02, 0, 0, 0), 0.8));
+                // like water: the clearest mirror is the one touching the bars, and every row
+                // below it is a step duller, so the surface reads bright and the depth goes black
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x43, 0, 0, 0), 0));
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x25, 0, 0, 0), 0.2));
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x12, 0, 0, 0), 0.4));
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x08, 0, 0, 0), 0.6));
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x03, 0, 0, 0), 0.78));
+                fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x01, 0, 0, 0), 0.9));
                 fade.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0, 0, 0), 1));
                 fade.Freeze();
 
@@ -649,6 +753,8 @@ namespace Aviqualizer.Controls
                 DrawLadder(true);
                 dc.Pop();
             }
+
+            if (shifted) dc.Pop();
 
             if (_showAxis) DrawAxis(dc, w, h);
         }
@@ -665,7 +771,9 @@ namespace Aviqualizer.Controls
                 // green at the bottom, yellow in the middle, red at the peak
                 float height = _steps > 1 ? s / (float)(_steps - 1) : 0f;
                 int band = height < GreenTop ? 0 : height < YellowTop ? 1 : 2;
-                return on ? Lit[palette][band] : Dim[palette][band];
+                return on
+                    ? LitBrush(palette, band)
+                    : _softUnlit && palette == 0 ? DimSoft[band] : Dim[palette][band];
             }
 
             // how far up its own pillar the block sits: 0 at the foot, 1 at the tip, so the
@@ -683,6 +791,28 @@ namespace Aviqualizer.Controls
 
             int stop = (int)Math.Round(Math.Clamp(lift, 0, 1) * (Faded.Length - 1));
             return Faded[stop];
+        }
+
+        /// <summary>
+        /// The lit colour of a band, pulled down by the Dim Lights slider when this view follows it.
+        /// Rebuilt only when the level moves, so drawing a frame never allocates brushes.
+        /// </summary>
+        private Brush LitBrush(int palette, int band)
+        {
+            if (!_followDim || Theme.DimLights <= 0) return Lit[palette][band];
+
+            double level = Theme.DimLights;
+            if (Math.Abs(level - _litDimBuilt) > 0.0005)
+            {
+                _litDimBuilt = level;
+                for (int p = 0; p < _litDim.Length; p++)
+                {
+                    for (int b = 0; b < _litDim[p].Length; b++)
+                        _litDim[p][b] = Frozen(Theme.Dim(Lit[p][b].Color));
+                }
+            }
+
+            return _litDim[palette][band];
         }
 
         /// <summary>

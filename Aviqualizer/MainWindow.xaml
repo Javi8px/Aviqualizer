@@ -136,8 +136,8 @@
                             </Rectangle>
                         </Viewbox>
 
-                        <Border Margin="24,0,0,0" CornerRadius="12" Background="{DynamicResource ThemePanelSoft}"
-                                BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1" Padding="5"
+                        <Border Margin="24,0,0,0" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                                BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="5"
                                 VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <!-- Tag picks the tab's pill colour in Retro: green, amber, amber, red -->
@@ -173,6 +173,10 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <!-- the strip the app talks back on, under the bar and last of all: the
+                             line sits in the same spot on every page, always at the foot of the
+                             window, whether the now-playing bar is showing or not -->
+                        <RowDefinition Height="18"/>
                     </Grid.RowDefinitions>
 
                     <!-- ===== equalizer ===== -->
@@ -191,34 +195,26 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
+                            <!-- the rows in the open menu carry each preset's description beside
+                                 its name; the bar keeps the name alone -->
                             <ComboBox x:Name="PresetCombo" Height="44" Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource PresetComboItem}"
+                                      Grid.IsSharedSizeScope="True"
                                       DisplayMemberPath="Name" VerticalContentAlignment="Center"
+                                      DropDownOpened="ComboMenu_Opened" DropDownClosed="ComboMenu_Closed"
                                       SelectionChanged="Preset_SelectionChanged"/>
 
                             <ComboBox x:Name="DeviceCombo" Grid.Column="2" Height="44"
                                       Style="{StaticResource DarkComboBox}"
                                       DisplayMemberPath="Name" VerticalContentAlignment="Center"
+                                      DropDownOpened="ComboMenu_Opened" DropDownClosed="ComboMenu_Closed"
                                       SelectionChanged="Device_SelectionChanged"/>
                         </Grid>
 
-                        <!-- visualiser; double-click to spread it over the lower half, right-click for
-                             the full-screen view. The card spans both rows so it can grow past row 1,
-                             but its height keeps it in row 1 (112 px minus the 12 px top margin) until
-                             the grow animation runs. -->
-                        <Border x:Name="SpectrumPanel" Grid.Row="1" Grid.RowSpan="2" Margin="0,12,0,0" Height="100"
-                                VerticalAlignment="Top" CornerRadius="12"
-                                Background="{DynamicResource ThemePanelSoft}"
-                                BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1" Padding="10,8"
-                                ClipToBounds="True" MouseLeftButtonDown="SpectrumPanel_MouseLeftButtonDown"
-                                MouseRightButtonDown="SpectrumPanel_MouseRightButtonDown"
-                                ToolTip="Double-click to spread it · right-click for full screen">
-                            <!-- the bars take the whole card: the stereo dot pair that used to hold
-                                 the right end is gone, and its width went to the spectrum. The Hz
-                                 scale is the full-screen one, mirrored about the middle: 16 kHz at
-                                 both edges down to 63 Hz where the halves meet. -->
-                            <controls:SpectrumView x:Name="Spectrum" IsHitTestVisible="False"
-                                                   HzScale="True" ColumnCount="20"/>
-                        </Border>
+                        <!-- the visualiser is a child of the body, not of this page (see the body's
+                             own children): the Processing page shows it too, in exactly this spot.
+                             The row below stays empty at its old 112 px, so the cards under it
+                             keep the height they always had. -->
 
                         <!-- effects column + band curve -->
                         <Grid x:Name="EqLower" Grid.Row="2" Margin="0,12,0,0">
@@ -230,9 +226,9 @@
 
                             <!-- effects card; its right side squares off while the help sheet is out, so
                                  card and sheet read as one panel -->
-                            <Border x:Name="EffectsCard" Grid.Column="0" CornerRadius="12"
+                            <Border x:Name="EffectsCard" Grid.Column="0" CornerRadius="6"
                                     Background="{DynamicResource ThemePanelSoft}"
-                                    BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1" Padding="16,12,16,10"
+                                    BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="16,12,16,10"
                                     ClipToBounds="True">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -252,13 +248,13 @@
                                                     FocusVisualStyle="{x:Null}" ToolTip="What each slider does"
                                                     Click="EffectsInfo_Click">
                                                 <Grid>
-                                                    <Border Width="18" Height="18" CornerRadius="3.5" BorderThickness="1.6"
+                                                    <Border Width="18" Height="18" CornerRadius="3.5" BorderThickness="1"
                                                             HorizontalAlignment="Center" VerticalAlignment="Center"
                                                             BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                                    <TextBlock Text="i" FontFamily="Georgia" FontSize="15" FontWeight="Bold"
+                                                    <TextBlock Text="i" FontFamily="Georgia" FontSize="15" FontWeight="Normal"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                LineHeight="15" LineStackingStrategy="BlockLineHeight"
-                                                               Margin="0,-1,0,0"
+                                                               Margin="0,2,0,0"
                                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                                 </Grid>
                                             </Button>
@@ -280,12 +276,15 @@
                                                              ValueChanged="Tone_ValueChanged"/>
                                         <controls:ToneSlider x:Name="BassSlider" Label="Bass Boost"
                                                              ValueChanged="Tone_ValueChanged"/>
+                                        <!-- not an effect: it dims the window's own filled colours -->
+                                        <controls:ToneSlider x:Name="DimSlider" Label="Dim Lights"
+                                                             ValueChanged="DimLights_ValueChanged"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" CornerRadius="12" Background="{DynamicResource ThemePanelSoft}"
-                                    BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1" Padding="4,0">
+                            <Border Grid.Column="2" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                                    BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="4,0">
                                 <controls:EqGraph x:Name="Graph" GainsChanged="Graph_GainsChanged"/>
                             </Border>
 
@@ -299,24 +298,32 @@
                                     ClipToBounds="True"
                                     IsHitTestVisible="{Binding IsVisible, ElementName=EffectsHelpPanel}">
                                 <Border x:Name="EffectsHelpPanel" Visibility="Collapsed"
-                                        CornerRadius="0,12,12,0" Background="{DynamicResource ThemePanel}"
-                                        BorderBrush="{DynamicResource ThemeLine}" BorderThickness="0,1,1,1"
-                                        Padding="16,12,24,14">
+                                        CornerRadius="0,6,6,0" Background="{DynamicResource ThemePanel}"
+                                        BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="0,1,1,1"
+                                        Padding="80,12,24,14">
                                     <Border.RenderTransform>
                                         <TranslateTransform x:Name="EffectsHelpShift"/>
                                     </Border.RenderTransform>
+                                    <!-- the rows are pinned to the faders' pitch, so the sheet can sit a
+                                         few pixels over a short window. Hidden keeps the bar off the
+                                         paper while the wheel still scrolls: no moving parts to read
+                                         past, and nothing clipped at this height. -->
                                     <ScrollViewer x:Name="EffectsHelpScroll" Focusable="False"
-                                                  VerticalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Hidden"
                                                   HorizontalScrollBarVisibility="Disabled"
                                                   Padding="0,0,6,0">
                                         <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                                            <TextBlock Text="Effects" FontSize="16" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource ThemeTextBright}"/>
-                                            <TextBlock TextWrapping="Wrap" FontSize="11.5"
-                                                       Foreground="{DynamicResource ThemeTextSoft}"
-                                                       LineHeight="17" Margin="0,6,0,0">
-                                                Every effect is a separate stage in the chain; all of them
-                                                are off at 0.
+                                            <!-- the intro rides on the heading's own line, a middot apart, the
+                                                 way the now playing bar sets track and artist; that gives the
+                                                 rows back the height a second paragraph used to cost, so the
+                                                 sheet needs no scrollbar -->
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="Effects" FontSize="16" FontWeight="SemiBold"
+                                                     Foreground="{DynamicResource ThemeTextBright}"/>
+                                                <Run Text="  ·  " FontSize="11.5"
+                                                     Foreground="{DynamicResource ThemeTextSoft}"/>
+                                                <Run Text="Every effect is a stage in the chain, all off at 0. Dim Lights is not an effect — it only dims the window's own lights."
+                                                     FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"/>
                                             </TextBlock>
 
                                             <!-- drops the first explanation down to the first slider;
@@ -382,6 +389,18 @@
                                                     A 90 Hz bell that lifts the low end without muddying the mids.
                                                 </TextBlock>
                                             </StackPanel>
+
+                                            <StackPanel x:Name="EffectsHelpRow6">
+                                                <TextBlock Text="Dim Lights" Style="{StaticResource SectionLabel}"
+                                                           FontSize="12.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ThemeAccentStrong}"/>
+                                                <TextBlock TextWrapping="Wrap" FontSize="11.5"
+                                                           Foreground="{DynamicResource ThemeTextSoft}"
+                                                           LineHeight="16" Margin="0,3,0,0">
+                                                    Not an effect: it dims the buttons, the faders and the small
+                                                    spectrum, 10 full light to 0 deepest, and changes no sound.
+                                                </TextBlock>
+                                            </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </Border>
@@ -412,8 +431,8 @@
                                        TextTrimming="CharacterEllipsis"/>
                         </Grid>
 
-                        <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="12" Background="{DynamicResource ThemePanelSoft}"
-                                BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1" Padding="8">
+                        <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                                BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="8">
                             <ListBox x:Name="PresetList" Style="{StaticResource PresetList}"
                                      SelectionChanged="PresetList_SelectionChanged">
                                 <ListBox.ItemTemplate>
@@ -448,16 +467,28 @@
 
                     <!-- ===== processing ===== -->
                     <Grid x:Name="EffectsPage" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <!-- the preset and device bars of the Equalizer page are not here, but
+                                 their strip is kept empty and the visualiser row below it, so the
+                                 shared spectrum card and this panel sit exactly where the other
+                                 page draws them -->
+                            <RowDefinition Height="44"/>
+                            <RowDefinition Height="112"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
                         <!-- sliders and notes share one panel, the way the Equalizer's effects card
                              and its help sheet do; AlignProcessingHelp puts each note on its
-                             slider's row -->
-                        <Border CornerRadius="12" Background="{DynamicResource ThemePanelSoft}"
-                                BorderBrush="{DynamicResource ThemeLine}" BorderThickness="1"
-                                Padding="16,12,24,14">
+                             slider's row. The 56 px gap before the notes is the same distance the
+                             effects sheet leaves between its sliders and their explanations. -->
+                        <Border Grid.Row="2" Margin="0,12,0,0" CornerRadius="6"
+                                Background="{DynamicResource ThemePanelSoft}"
+                                BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1"
+                                Padding="16,30,24,14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="252"/>
-                                    <ColumnDefinition Width="24"/>
+                                    <ColumnDefinition Width="56"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
@@ -467,13 +498,18 @@
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
 
-                                    <StackPanel Grid.Row="0">
+                                    <!-- the heading and the reset mark, the way the effects card
+                                         carries them: the glyph resets the processing sliders and
+                                         the effects together -->
+                                    <Grid Grid.Row="0">
                                         <TextBlock Text="Processing" FontSize="16" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource ThemeTextBright}"/>
-                                        <TextBlock Text="The loudness and gain stage of the Aviqualizer engine."
-                                                   FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
-                                                   TextWrapping="Wrap" Margin="0,5,0,0"/>
-                                    </StackPanel>
+                                                   Foreground="{DynamicResource ThemeTextBright}"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Content="&#xE777;" FontFamily="Segoe MDL2 Assets"
+                                                Style="{StaticResource IconButton}" Width="28" Height="24"
+                                                FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                ToolTip="Reset effects" Click="ResetEffects_Click"/>
+                                    </Grid>
 
                                     <StackPanel Grid.Row="1" Margin="0,14,0,0">
                                         <controls:ToneSlider x:Name="LevelingSlider" Label="Volume leveling"
@@ -490,22 +526,22 @@
                                                              MinValue="-20" MaxValue="20" Decimals="0"
                                                              SignPositive="True" Suffix=" dB"
                                                              ValueChanged="Balance_Changed" Margin="0,4,0,0"/>
-
-                                        <Button Content="Reset effects" Style="{StaticResource GhostButton}"
-                                                HorizontalAlignment="Left" Padding="20,0" Margin="0,14,0,0"
-                                                Click="ResetEffects_Click"/>
                                     </StackPanel>
                                 </Grid>
 
-                                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto"
+                                <!-- bar off the paper here too; the notes ride their sliders' rows -->
+                                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Hidden"
                                               HorizontalScrollBarVisibility="Disabled"
                                               Focusable="False" Padding="0,0,6,0">
                                     <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                                        <TextBlock Text="The processing sliders" FontSize="16" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource ThemeTextBright}"/>
-                                        <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
-                                                   LineHeight="17" Margin="0,6,0,0">
-                                            The loudness and width stage that runs after the effects.
+                                        <!-- heading and intro on one line, a middot apart, matching the
+                                             effects sheet and the now playing bar -->
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="The processing sliders" FontSize="16" FontWeight="SemiBold"
+                                                 Foreground="{DynamicResource ThemeTextBright}"/>
+                                            <Run Text="  ·  " FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"/>
+                                            <Run Text="The loudness and width stage that runs after the effects."
+                                                 FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"/>
                                         </TextBlock>
 
                                         <!-- drops the first note to the first slider; the height and
@@ -565,14 +601,41 @@
                         </Border>
                     </Grid>
 
+                    <!-- visualiser; double-click to spread it over the lower half, right-click for
+                         the full-screen view. It sits here, above the pages and under the lyrics
+                         panel, so the Equalizer and Processing pages share one card in one place.
+                         Row 1 of the Equalizer page keeps its 112 px, and this card's 56 px top
+                         margin lands it inside that row (44 px preset bar + 12 px gap). -->
+                    <Border x:Name="SpectrumPanel" Grid.Row="0" Margin="0,56,0,0" Height="100"
+                            VerticalAlignment="Top" CornerRadius="6"
+                            Background="{DynamicResource ThemePanelSoft}"
+                            BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="10,8"
+                            ClipToBounds="True" MouseLeftButtonDown="SpectrumPanel_MouseLeftButtonDown"
+                            MouseRightButtonDown="SpectrumPanel_MouseRightButtonDown"
+                            ToolTip="Double-click to spread it · right-click for full screen">
+                        <!-- the bars take the whole card: the stereo dot pair that used to hold
+                             the right end is gone, and its width went to the spectrum. The Hz
+                             scale is the full-screen one, mirrored about the middle: 16 kHz at
+                             both edges down to 63 Hz where the halves meet. -->
+                        <controls:SpectrumView x:Name="Spectrum" IsHitTestVisible="False"
+                                               HzScale="True" ColumnCount="20" SoftUnlit="True"
+                                               DimLights="True"/>
+                    </Border>
+
                     <!-- ===== settings ===== -->
-                    <!-- one flat page: it has to fit the window, so there is no ScrollViewer at all -
-                         everything below is measured to end above the now playing bar at 1180x706
-                         (the content ends about 12 px above the bar). That margin budget was spent
-                         once already when the window lost 54 px; adding a section now means
-                         tightening here again, not adding a scrollbar. -->
-                    <StackPanel x:Name="SettingsPage" Visibility="Collapsed"
-                                Margin="2,2,24,6" MaxWidth="820" HorizontalAlignment="Left">
+                    <!-- one flat page: it has to fit the window, so there is no ScrollViewer at all.
+                         The Now playing bar is hidden while this page is up (see Tab_Checked), so the
+                         page owns the full body height and the About corner sits in the real
+                         bottom-right of it. That margin budget was spent once already when the window
+                         lost 54 px; adding a section now means tightening here again, not adding a
+                         scrollbar. -->
+                    <Grid x:Name="SettingsPage" Visibility="Collapsed" Margin="2,2,24,6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
                             <TextBlock Text="Audio routing" FontSize="19" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextBright}"/>
                             <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource ThemeTextSoft}"
@@ -580,8 +643,7 @@
                                 Windows sends playback to one default device. For the equaliser to
                                 affect everything, that device has to be a virtual cable: apps play
                                 into the cable, Aviqualizer captures it, and the processed result
-                                goes to your real speakers. Without the cable the app can only tap
-                                the output while the original audio still plays.
+                                goes to your real speakers.
                             </TextBlock>
 
                             <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
@@ -607,8 +669,6 @@
                                        FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="0,4,0,0"/>
                             <StackPanel x:Name="ThemeRow" Orientation="Horizontal" Margin="0,6,0,0"/>
-                            <TextBlock x:Name="ThemeHint" FontSize="11.5"
-                                       Foreground="{DynamicResource ThemeTextSoft}" Margin="0,6,0,0"/>
 
                             <!-- cosmetics: the frame belongs with the theme, so no divider between them -->
                             <CheckBox x:Name="MetalFrameCheck" Style="{StaticResource SquareCheck}"
@@ -631,25 +691,89 @@
 
                             <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
 
+                            <!-- what the wall carries beside the bars. Two switches now, side by side,
+                                 so the page keeps the height it had with the single one -->
+                            <TextBlock Text="Full Screen Visualiser" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <CheckBox x:Name="FullScreenNowPlayingCheck" Style="{StaticResource SquareCheck}"
+                                          Content="Now Playing" Margin="0,0,0,0"
+                                          Checked="FullScreenNowPlaying_Changed" Unchecked="FullScreenNowPlaying_Changed"/>
+                                <CheckBox x:Name="FullScreenLyricsCheck" Style="{StaticResource SquareCheck}"
+                                          Content="Lyrics" Margin="28,0,0,0"
+                                          Checked="FullScreenLyrics_Changed" Unchecked="FullScreenLyrics_Changed"/>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
+
                             <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource SquareCheck}"
                                       Content="Start Aviqualizer with Windows" Margin="0,8,0,0"
                                       Checked="StartWithWindows_Changed" Unchecked="StartWithWindows_Changed"/>
                             <TextBlock Text="Opens in the notification area after you sign in."
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="28,4,0,0"/>
+                        </StackPanel>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,10,0,0"/>
+                        <!-- the foot of the page: the update button with its answer on the line under
+                             it, and the version on the right on those same two lines. Both rows are a
+                             fixed height, so a message can never grow the page - and the toast only
+                             exists here, on this page (see Tab_Checked). -->
+                        <Grid Grid.Row="1" Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="18"/>
+                            </Grid.RowDefinitions>
 
-                            <TextBlock Text="About" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ThemeTextBright}" Margin="0,9,0,0"/>
-                            <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource ThemeTextSoft}"
-                                       Margin="0,5,0,0"/>
-                    </StackPanel>
+                            <!-- Ko-fi's own mark over the tip jar it belongs to: the official 24-unit
+                                 logo as WPF geometry, so it stays crisp at any DPI, painted in
+                                 Ko-fi coral (#FF6433) as the brand requires -->
+                            <Path Grid.Column="1" Height="24" Width="24" Stretch="Uniform"
+                                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                  Fill="#FF6433"
+                                  Data="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/>
 
-                    <TextBlock x:Name="StatusText" Grid.Row="1" VerticalAlignment="Bottom"
-                               Visibility="Collapsed"
-                               FontSize="10.5" Foreground="{DynamicResource ThemeTextSoft}" TextWrapping="NoWrap"
-                               TextTrimming="CharacterEllipsis" Margin="2,8,2,0"/>
+                            <!-- one fixed width for both labels ("Check for updates" and "Install new
+                                 update"), so the offer is exactly the size of the button it replaces -->
+                            <Button x:Name="UpdateButton" Grid.Row="2" Content="Check for updates" Height="30" Width="160"
+                                    Padding="16,0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="Update_Click" ToolTip="Ask GitHub for the newest release"/>
+
+                            <!-- the tip jar: the same outlined button as the update check, in the
+                                 About corner it belongs to (the address lives in Kofi_Click) -->
+                            <Button x:Name="KofiButton" Grid.Column="1" Grid.Row="1" Content="Donate on Ko-fi" Height="30" Width="160"
+                                    Padding="16,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="Kofi_Click" ToolTip="Opens the Ko-fi page in your browser"/>
+
+                            <TextBlock Grid.Column="1" Grid.Row="2" Text="About" FontSize="14" FontWeight="SemiBold"
+                                       HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                       Foreground="{DynamicResource ThemeTextBright}"/>
+                            <TextBlock x:Name="VersionText" Grid.Column="1" Grid.Row="3" FontSize="11.5"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Margin="0,3,0,0"
+                                       Foreground="{DynamicResource ThemeTextSoft}"/>
+                        </Grid>
+                    </Grid>
+
+
+
+                    <!-- the one line the app talks back on: the hover hints that used to be
+                         floating balloons, and the confirmations that used to sit under the
+                         update button. Both land here, centred along the foot of the page, so
+                         nothing ever pops up over the UI. See PaintNotice. -->
+                    <TextBlock x:Name="HintLine" Grid.Row="3" Visibility="Collapsed" Panel.ZIndex="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               MaxWidth="760" FontSize="11.5"
+                               Foreground="{DynamicResource ThemeTextSoft}"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               IsHitTestVisible="False"/>
 
                     <!-- lyrics: double-click the bar to fold this out of it. The panel is an
                          overlay — its height runs from 0 to the space above the bar, so the page
@@ -661,11 +785,13 @@
                          tinted by the palette and read as a stray line near the window's
                          bottom corners, so the pair reads by its fill alone. -->
                     <Border x:Name="LyricsPanel" Grid.Row="0" Grid.RowSpan="2" VerticalAlignment="Bottom"
-                            Height="0" Visibility="Collapsed" CornerRadius="12,12,0,0" Panel.ZIndex="4"
+                            Height="0" Visibility="Collapsed" CornerRadius="6,6,0,0" Panel.ZIndex="4"
                             Margin="0,0,0,-10"
-                            Background="{DynamicResource ThemePanel}"
                             ClipToBounds="True">
-                        <Grid x:Name="LyricsSheet" Margin="18,8,18,8">
+                        <Grid>
+                            <!-- no card behind the words: the sheet is the text alone
+                                 over the page, the same way the bar below is -->
+                            <Grid x:Name="LyricsSheet" Margin="18,8,18,8">
                             <!-- the whole sheet slides as one visual while the panel's clip
                                  grows; moving the real container instead would re-run text
                                  layout on every frame of the open animation -->
@@ -675,6 +801,17 @@
                             <!-- fixed 30 px lines: the scroll maths stays exact, and the
                                  current line changes only colour and weight, never layout -->
                             <Canvas x:Name="LyricsViewport" ClipToBounds="True">
+                                <!-- the line riding out at the top edge dims away rather than
+                                     being cut in half by the panel's edge; everything from one
+                                     line height down is untouched, so the sung lines and the line
+                                     above them stay whole -->
+                                <Canvas.OpacityMask>
+                                    <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,52">
+                                        <GradientStop Color="#00000000" Offset="0"/>
+                                        <GradientStop Color="#55000000" Offset="0.5"/>
+                                        <GradientStop Color="#FF000000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Canvas.OpacityMask>
                                 <StackPanel x:Name="LyricsStack" Canvas.Top="0"
                                             Width="{Binding ActualWidth, ElementName=LyricsViewport}">
                                     <StackPanel.RenderTransform>
@@ -682,15 +819,21 @@
                                     </StackPanel.RenderTransform>
                                 </StackPanel>
                             </Canvas>
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <!-- now playing: replaces the old cable route line -->
-                    <Border x:Name="NowBar" Grid.Row="2" Height="38" Margin="0,10,0,0" CornerRadius="10"
-                            Background="{DynamicResource ThemePanelSoft}" Padding="9,0"
+                    <Border x:Name="NowBar" Grid.Row="2" Height="38" Margin="0,10,0,0" CornerRadius="6"
+                            Padding="9,0"
                             MouseLeftButtonDown="NowBar_MouseLeftButtonDown"
                             ToolTip="Whatever Windows is playing, through the equaliser — double-click for lyrics">
-                        <Grid>
+                        <!-- the bar's box hangs 10 px under the card, but the room below it is also the
+                             18 px hint row, the body's 12 px foot and the bezel, so the words sat high
+                             in that band. The block rides 12 px down to sit centred in it; the box, the
+                             row heights and the lyrics panel's junction with the bar's top edge are
+                             untouched. -->
+                        <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -711,7 +854,7 @@
                             <!-- caption and track share one block, so their baselines line up exactly -->
                             <TextBlock Grid.Column="1" Margin="10,0,10,0" FontSize="12"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                <Run Text="Now playing" FontSize="10" FontWeight="SemiBold"
+                                <Run x:Name="NowCaptionRun" Text="Now playing" FontSize="10" FontWeight="SemiBold"
                                      Foreground="{DynamicResource ThemeAccentStrong}"/><Run Text="&#160;&#160;&#160;&#160;"/>
                                 <Run x:Name="NowTitleRun" FontWeight="SemiBold"
                                      Foreground="{DynamicResource ThemeTextBright}"/>

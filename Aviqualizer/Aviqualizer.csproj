@@ -8,10 +8,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Aviqualizer</AssemblyName>
     <RootNamespace>Aviqualizer</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <ApplicationIcon>Assets\aviqualizer.ico</ApplicationIcon>
+    <!-- per-monitor DPI awareness: see app.manifest -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

@@ -16,9 +16,9 @@
         <SolidColorBrush x:Key="StrokeBrush" Color="#452A13"/>
 
         <LinearGradientBrush x:Key="EmberGradient" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#FFC46A" Offset="0"/>
+            <GradientStop Color="#D2500C" Offset="0"/>
             <GradientStop Color="#FF9A2E" Offset="0.5"/>
-            <GradientStop Color="#D2500C" Offset="1"/>
+            <GradientStop Color="#FFC46A" Offset="1"/>
         </LinearGradientBrush>
 
         <!-- themeable roles: Theme.Apply() replaces every one of these at runtime -->
@@ -37,13 +37,16 @@
         <Color x:Key="ThemeAccentGlowColor">#FF8A22</Color>
         <SolidColorBrush x:Key="ThemeAccentHover" Color="#FF9A3E"/>
         <SolidColorBrush x:Key="ThemeAccentPress" Color="#FFB05A"/>
+        <!-- the ink on a filled pill: the palette's bright ink at every Dim Lights setting, so the
+             labels on the tabs, accent buttons, checked box and selected preset row stay white. -->
+        <SolidColorBrush x:Key="PillInk" Color="#FFF6EA"/>
         <!-- accent buttons: the pill gradient with its pale rim and glow, as before. Theme.Apply
              repoints all three per palette, and Retro makes the button the solid red of its
              Settings tab (the gradient's green end made every button look green there). -->
         <LinearGradientBrush x:Key="ButtonFill" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#FFC46A" Offset="0"/>
+            <GradientStop Color="#D2500C" Offset="0"/>
             <GradientStop Color="#FF9A2E" Offset="0.5"/>
-            <GradientStop Color="#D2500C" Offset="1"/>
+            <GradientStop Color="#FFC46A" Offset="1"/>
         </LinearGradientBrush>
         <Color x:Key="ButtonGlowColor">#FF8A22</Color>
         <!-- the rim an accent button lights up with under the pointer (Theme.Apply keeps it in the
@@ -51,6 +54,11 @@
         <SolidColorBrush x:Key="ButtonHoverEdge" Color="#FFF6EA"/>
         <!-- the outlined buttons' rim (Theme.Apply keeps it in the palette's hue) -->
         <SolidColorBrush x:Key="GhostButtonEdge" Color="#4A2A13"/>
+        <!-- the rim an outlined button lights up with under the pointer: the palette accent in
+             every theme except Retro, where it is the window frame's metal lip (OutsideRim), so a
+             hover follows the silver / gold / matte black bezel picked in Settings. Theme.Apply and
+             ApplyFrame repoint it. -->
+        <SolidColorBrush x:Key="ButtonHoverRim" Color="#FF8A22"/>
         <!-- the slim bar's outer edge; retro overrides it with a neutral near-black (Theme.Apply) -->
         <SolidColorBrush x:Key="CompactFrame" Color="#2A1408"/>
         <!-- the empty half of a slider track; retro also overrides it with a neutral near-black -->
@@ -132,6 +140,14 @@
             <GradientStop Color="#2A2A2A" Offset="0.992"/>
             <GradientStop Color="#333333" Offset="1"/>
         </LinearGradientBrush>
+        <!-- the lip of each metal, as a flat colour. OutsideRim holds the lip of the metal the
+             window frame is wearing (MainWindow swaps it in ApplyFrame), so a panel can be lit in
+             the same metal as the outside of the window instead of the palette accent. -->
+        <SolidColorBrush x:Key="BezelSilverLip" Color="#B4B4B4"/>
+        <SolidColorBrush x:Key="BezelGoldLip" Color="#EBD3A0"/>
+        <SolidColorBrush x:Key="BezelBlackLip" Color="#333333"/>
+        <SolidColorBrush x:Key="OutsideRim" Color="#B4B4B4"/>
+
         <LinearGradientBrush x:Key="BezelBlackCorner" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#383838" Offset="0"/>
             <GradientStop Color="#343434" Offset="0.07"/>
@@ -149,9 +165,9 @@
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="WordmarkBrush" StartPoint="0,0" EndPoint="1,0.2">
-            <GradientStop Color="#FFE8C8" Offset="0"/>
+            <GradientStop Color="#E05C10" Offset="0"/>
             <GradientStop Color="#FF9A2E" Offset="0.55"/>
-            <GradientStop Color="#E05C10" Offset="1"/>
+            <GradientStop Color="#FFE8C8" Offset="1"/>
         </LinearGradientBrush>
 
         <!-- transport glyphs: bar + triangle symbols, rounded bars and square stop -->
@@ -259,19 +275,25 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                        <!-- outlined buttons wear the matte black bezel in every theme: a palette-
+                             tinted rim read as a coloured line around an otherwise neutral button -->
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource GhostButtonEdge}" BorderThickness="1">
+                                BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <!-- the interior stays black under the pointer and on press: only the rim
+                                 lights up, in ButtonHoverRim - the palette accent everywhere, the
+                                 window's metal lip in Retro, where the bars light up the same way -->
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeHover}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePanel}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ButtonHoverRim}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeLine}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePanel}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ButtonHoverRim}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
@@ -288,12 +310,12 @@
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#200D04"/>
+            <Setter Property="Foreground" Value="{DynamicResource PillInk}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
                                 Background="{DynamicResource ButtonFill}"
                                 BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
                             <Border.Effect>
@@ -303,8 +325,37 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="#000000"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PillInk}"/>
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ButtonHoverEdge}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- the update offer: the Equalizer tab's own green, so the one control that changes the
+             install reads as a call to action rather than another ghost button. It only ever shows
+             up when a newer release is actually there, and pressing it is still the user's choice -->
+        <Style x:Key="InstallButton" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                Background="{DynamicResource TabPillGreen}"
+                                BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect Color="{DynamicResource TabPillGreenGlow}" BlurRadius="16"
+                                                  ShadowDepth="0" Opacity="0.6"/>
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource PillInk}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -363,17 +414,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" CornerRadius="9" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
                                 Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <!-- the tab keeps its black interior under the pointer: only the rim and
+                                 the glow light up, so the strip never takes on a tinted fill -->
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeHover}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePanel}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter Property="Foreground" Value="#200D04"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PillInk}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
 
@@ -514,12 +567,15 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <!-- the unticked box wears the same rim as the outlined buttons - the
+                                 matte black bezel, the window's metal lip under the pointer - so no
+                                 palette accent (red in Retro) is drawn round it -->
                             <Border x:Name="Box" Width="18" Height="18" CornerRadius="4"
                                     Background="Transparent"
-                                    BorderBrush="{DynamicResource ThemeLineStrong}" BorderThickness="1"
+                                    BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1"
                                     VerticalAlignment="Center">
                                 <Path x:Name="Tick" Data="M 0.5,4.6 L 3.8,7.9 L 10.5,1"
-                                      Stroke="#1A0A02" StrokeThickness="2"
+                                      Stroke="{DynamicResource PillInk}" StrokeThickness="2"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
                                       Visibility="Collapsed"/>
@@ -541,7 +597,7 @@
                                 <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ButtonHoverRim}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -661,6 +717,47 @@
             </Setter>
         </Style>
 
+        <!-- the preset bar's rows carry the explanation too, on one line after the name, so the
+             list says what each curve does without leaving the menu. The bar itself keeps the
+             plain name (DisplayMemberPath), because this is the item container's template, not an
+             ItemTemplate on the ComboBox - which would have wrapped the closed bar as well. -->
+        <Style x:Key="PresetComboItem" TargetType="ComboBoxItem" BasedOn="{StaticResource DarkComboItem}">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <!-- the names share one column width across every row, so the
+                                 explanations all start on the same left edge, a tab's gap after
+                                 the longest name (Grid.IsSharedSizeScope sits on the bar) -->
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="PresetName"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBoxItem}}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Description}" FontSize="11.5"
+                                           Margin="66,0,0,0"
+                                           Foreground="{DynamicResource ThemeTextSoft}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeHover}"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeAccentStrong}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="DarkComboBox" TargetType="ComboBox">
             <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
@@ -676,19 +773,38 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Bd" Background="{DynamicResource ThemePanel}"
-                                                BorderBrush="{DynamicResource ThemeLineStrong}"
-                                                BorderThickness="1" CornerRadius="8">
-                                            <Path Data="M 0 0 L 4.5 4.5 L 9 0" Stroke="{DynamicResource ThemePale}" StrokeThickness="1.6"
+                                        <!-- the same plate as the cards: smoked fill and the matte
+                                             black bezel rim, so the two bars read as belonging to the
+                                             page. Under the pointer the plate itself does not change —
+                                             it stays the black carbon of the effects panel — and only
+                                             the rim lifts, to the same metal lip the window frame wears
+                                             and the open bar shows, so the hover is a preview of the
+                                             state the bar is about to take -->
+                                        <Border x:Name="Bd" Background="{DynamicResource ThemePanelSoft}"
+                                                BorderBrush="{StaticResource BezelBlackRim}"
+                                                BorderThickness="1" CornerRadius="6">
+                                            <!-- ThemePale was never a palette key, so the chevron drew
+                                                 nothing; with the field bare it is the only cue that
+                                                 the bar opens, so it takes the muted text colour -->
+                                            <Path x:Name="Chev" Data="M 0 0 L 4.5 4.5 L 9 0" Stroke="{DynamicResource ThemeTextSoft}" StrokeThickness="1.6"
                                                   HorizontalAlignment="Right" VerticalAlignment="Center"
                                                   Margin="0,0,15,0"/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePanelSoft}"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource OutsideRim}"/>
                                             </Trigger>
+                                            <!-- open: back to the black plate, and the bar squares its foot
+                                                 off and drops its bottom line, so bar and list are one
+                                                 panel with one outline -->
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePanel}"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource OutsideRim}"/>
+                                                <Setter TargetName="Bd" Property="CornerRadius" Value="6,6,0,0"/>
+                                                <Setter TargetName="Bd" Property="BorderThickness" Value="1,1,1,0"/>
+                                                <Setter TargetName="Bd" Property="Effect" Value="{x:Null}"/>
+                                                <Setter TargetName="Chev" Property="Stroke" Value="{DynamicResource ThemeTextSoft}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -704,16 +820,26 @@
                             <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
                                    IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False"
                                    PopupAnimation="Fade">
-                                <Border Background="{DynamicResource ThemePanel}" BorderBrush="{DynamicResource ThemeLineStrong}" BorderThickness="1"
-                                        CornerRadius="8" Margin="0,5,0,0" Padding="5"
-                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
-                                        <ItemsPresenter/>
-                                    </ScrollViewer>
-                                </Border>
+                                <!-- the list hangs off the bar on the same plate and rim as the bar
+                                     itself, so the two read as one card while it is open. The popup
+                                     floats over the visualiser rather than the window weave, so the
+                                     smoke sits on a solid black backing; on its own it would let the
+                                     bars show straight through the rows -->
+                                <Grid MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Border Background="{DynamicResource ThemePanel}" CornerRadius="0,0,6,6"/>
+                                    <Border Background="{DynamicResource ThemePanelSoft}" BorderBrush="{DynamicResource OutsideRim}" BorderThickness="1,0,1,1"
+                                            CornerRadius="0,0,6,6" Padding="5">
+                                        <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                            <ItemsPresenter/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
                             </Popup>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
@@ -728,10 +854,15 @@
             <Setter Property="Foreground" Value="{DynamicResource ThemeTextBright}"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
             <Setter Property="Background" Value="{DynamicResource ThemePanel}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineStrong}"/>
-            <Setter Property="CaretBrush" Value="{DynamicResource ThemeAccent}"/>
-            <Setter Property="SelectionBrush" Value="{DynamicResource ThemeAccent}"/>
-            <Setter Property="SelectionOpacity" Value="0.4"/>
+            <!-- the field wears the outlined buttons' rim: the matte black bezel at rest, the
+                 window's metal lip once it has the caret, so a text box in a panel never draws a
+                 palette-tinted (green/red) outline -->
+            <Setter Property="BorderBrush" Value="{StaticResource BezelBlackRim}"/>
+            <!-- caret and highlight are neutral too: the field is a black plate with a metal rim
+                 like the outlined buttons, so clicking into it never floods it with the accent -->
+            <Setter Property="CaretBrush" Value="{DynamicResource ThemeTextBright}"/>
+            <Setter Property="SelectionBrush" Value="#4A4A4A"/>
+            <Setter Property="SelectionOpacity" Value="0.7"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Padding" Value="10,0"/>
             <Setter Property="Template">
@@ -739,15 +870,12 @@
                     <ControlTemplate TargetType="TextBox">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="7">
+                                BorderThickness="1" CornerRadius="6">
+                            <!-- the rim does not change when the field takes the caret: the black
+                                 plate and its matte bezel are the resting and the typing state alike -->
                             <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                                           VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -816,7 +944,7 @@
                                                           ShadowDepth="0" Opacity="0.55"/>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter Property="Foreground" Value="#200D04"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PillInk}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>

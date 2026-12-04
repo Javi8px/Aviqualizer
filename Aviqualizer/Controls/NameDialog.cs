@@ -21,6 +21,18 @@ namespace Aviqualizer.Controls
 
         public NameDialog(string title, string initialText)
         {
+            // the dialog wears the window's own metal: the same 3 px band round the same 14 px
+            // corner as the frame it appears over, in whichever metal the Settings page picked.
+            // With the frame switched off there is no band, just the black plate.
+            Settings settings = Settings.Load();
+            bool framed = settings.MetalFrame;
+            string metal = (settings.Bezel ?? string.Empty).ToLowerInvariant() switch
+            {
+                "gold" => "Gold",
+                "black" => "Black",
+                _ => "Silver"
+            };
+
             Title = title;
             Width = 400;
             SizeToContent = SizeToContent.Height;
@@ -30,14 +42,19 @@ namespace Aviqualizer.Controls
             ShowInTaskbar = false;
             FontFamily = UiFont.Family;
             Foreground = Theme("ThemeTextBright");
-            Background = Theme("ThemePanel");
+            // transparent window, so the rounded frame cuts the corners cleanly instead of leaving
+            // square black nubs outside its arcs
+            AllowsTransparency = true;
+            Background = Brushes.Transparent;
 
             var root = new Border
             {
-                BorderBrush = Theme("ThemeLineStrong"),
-                BorderThickness = new Thickness(1),
+                BorderBrush = framed ? Theme("Bezel" + metal + "Rim") : Brushes.Transparent,
+                BorderThickness = new Thickness(framed ? 3 : 0),
+                CornerRadius = new CornerRadius(framed ? 14 : 6),
                 Background = Theme("ThemePanel"),
-                Padding = new Thickness(22, 18, 22, 18)
+                // the band takes 3 px of each edge, so the text keeps the 22/18 inner margin
+                Padding = new Thickness(framed ? 19 : 22, framed ? 15 : 18, framed ? 19 : 22, framed ? 15 : 18)
             };
             root.MouseLeftButtonDown += (_, __) => { if (Mouse.LeftButton == MouseButtonState.Pressed) DragMove(); };
 

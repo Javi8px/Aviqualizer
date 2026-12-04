@@ -7,3 +7,4 @@ dotnet-install.ps1
 dist/
 .verify-publish/
 gh-auth.log
+.tmp-shot/

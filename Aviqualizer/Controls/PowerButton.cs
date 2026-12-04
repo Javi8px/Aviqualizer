@@ -32,6 +32,13 @@ namespace Aviqualizer.Controls
                 RebuildBrushes();
                 PaletteChanged?.Invoke(null, EventArgs.Empty);
             };
+
+            // the lit switch follows the Dim Lights slider; the grey off state is left alone
+            Theme.DimChanged += (_, __) =>
+            {
+                RebuildBrushes();
+                PaletteChanged?.Invoke(null, EventArgs.Empty);
+            };
         }
 
         private static void RebuildBrushes()
@@ -59,12 +66,12 @@ namespace Aviqualizer.Controls
                 OffRingHover = FrozenPen(Color.FromRgb(0x4A, 0x4A, 0x52), 1.8);
                 OffGlyph = FrozenPen(Color.FromRgb(0x4E, 0x4E, 0x56), 2);
             }
-            OnRing = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0x9A, 0x2E), Theme.RetroGreen), 1.8);
-            OnGlyph = FrozenPen(Theme.Accent(Color.FromRgb(0xFF, 0xC4, 0x6A), Theme.RetroGreen), 2);
-            Glow = FrozenPen(Theme.Accent(Color.FromArgb(0x3C, 0xFF, 0xC4, 0x6A),
-                Color.FromArgb(0x3C, 0x22, 0xD4, 0x0F)), 5);
-            GlowHover = FrozenPen(Theme.Accent(Color.FromArgb(0x70, 0xFF, 0xC4, 0x6A),
-                Color.FromArgb(0x70, 0x22, 0xD4, 0x0F)), 6);
+            OnRing = FrozenPen(Theme.Dim(Theme.Accent(Color.FromRgb(0xFF, 0x9A, 0x2E), Theme.RetroGreen)), 1.8);
+            OnGlyph = FrozenPen(Theme.Dim(Theme.Accent(Color.FromRgb(0xFF, 0xC4, 0x6A), Theme.RetroGreen)), 2);
+            Glow = FrozenPen(Theme.Dim(Theme.Accent(Color.FromArgb(0x3C, 0xFF, 0xC4, 0x6A),
+                Color.FromArgb(0x3C, 0x22, 0xD4, 0x0F))), 5);
+            GlowHover = FrozenPen(Theme.Dim(Theme.Accent(Color.FromArgb(0x70, 0xFF, 0xC4, 0x6A),
+                Color.FromArgb(0x70, 0x22, 0xD4, 0x0F))), 6);
         }
 
         private bool _on = true;

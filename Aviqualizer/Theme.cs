@@ -74,6 +74,69 @@ namespace Aviqualizer
 
         public static event EventHandler Changed;
 
+        private static double _dimLights;
+
+        /// <summary>
+        /// The Dim Lights slider: how far the window's filled accents are pulled towards its
+        /// near-black panel, 0 (as drawn) to 1 (the slider's darkest). Only the app's own window
+        /// reads it, so the full-screen visualiser always keeps full-brightness colour.
+        /// </summary>
+        public static double DimLights
+        {
+            get => _dimLights;
+            set
+            {
+                double level = Math.Clamp(value, 0, 1);
+                if (Math.Abs(_dimLights - level) < 0.0005) return;
+                _dimLights = level;
+                // the window's filled accents live in the application resources, so they follow
+                // by themselves: no control has to be rebuilt for the lights to go down
+                ApplyFills();
+                DimChanged?.Invoke(null, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>Raised when Dim Lights moves, so the controls rebuilt their filled brushes.</summary>
+        public static event EventHandler DimChanged;
+
+        /// <summary>
+        /// One filled colour, pulled towards the window's near-black by the Dim Lights amount. Alpha
+        /// is kept, so a translucent glow dims without turning opaque.
+        /// </summary>
+        public static Color Dim(Color colour)
+        {
+            if (_dimLights <= 0) return colour;
+
+            double t = _dimLights * 0.82;
+            return Color.FromArgb(colour.A,
+                (byte)Math.Round(colour.R * (1 - t) + 0x0A * t),
+                (byte)Math.Round(colour.G * (1 - t) + 0x08 * t),
+                (byte)Math.Round(colour.B * (1 - t) + 0x0E * t));
+        }
+
+        /// <summary>
+        /// A filled brush with <see cref="Dim"/> mixed into every one of its colours, so a gradient
+        /// pill dims stop by stop instead of going flat. Alpha is kept, so a translucent colour dims
+        /// without turning opaque.
+        /// </summary>
+        private static Brush Dimmed(Brush brush)
+        {
+            if (_dimLights <= 0) return brush;
+
+            if (brush is SolidColorBrush solid) return Solid(Dim(solid.Color));
+
+            if (brush is LinearGradientBrush gradient)
+            {
+                var copy = gradient.Clone();
+                foreach (GradientStop stop in copy.GradientStops)
+                    stop.Color = Dim(stop.Color);
+                copy.Freeze();
+                return copy;
+            }
+
+            return brush;
+        }
+
         public static Palette Find(string key)
         {
             if (string.IsNullOrWhiteSpace(key)) return Fallback;
@@ -163,7 +226,10 @@ namespace Aviqualizer
                     resources["ThemeTextSoft"] = Solid(Color.FromRgb(0xA6, 0xC7, 0x86));
                     resources["ThemeLine"] = Solid(Color.FromRgb(0x1B, 0x26, 0x10));
                     resources["ThemeLineStrong"] = Solid(Color.FromRgb(0x35, 0x46, 0x1E));
-                    resources["ThemeHover"] = Solid(Color.FromRgb(0x14, 0x20, 0x0B));
+                    // hover and selection tints are neutral grey in retro: the old dark green
+                    // (#14200B) read as a green wash under every selected row, hovered tab and
+                    // switch track, which fought the black panels it sat on
+                    resources["ThemeHover"] = Solid(Color.FromRgb(0x2A, 0x2A, 0x2A));
                     resources["ThemeAccentColor"] = RetroYellow;
                 }
 
@@ -180,27 +246,11 @@ namespace Aviqualizer
                     ? (Brush)Solid(Color.FromRgb(0x14, 0x14, 0x14))
                     : (Brush)resources["ThemeHover"];
 
-                resources["EmberGradient"] = EmberGradient();
+                // the pills, their glows, the accent colour the shadows use and the wordmark all
+                // carry the Dim Lights amount, so ApplyFills writes them — here, and again each
+                // time the slider moves
+                ApplyFills();
 
-                // the checked header tab is filled with its own colour instead of the ember
-                // gradient in retro — Equalizer green, Presets and Processing amber, Settings red —
-                // glow included, the way the slider fills are drawn. Every other palette points all
-                // three at the gradient, which is what those tabs have always shown.
-                var emberPill = (Brush)resources["EmberGradient"];
-                var accentColour = (Color)resources["ThemeAccentColor"];
-
-                resources["TabPillGreen"] = IsRetro ? (Brush)Solid(RetroGreen) : emberPill;
-                resources["TabPillYellow"] = IsRetro ? (Brush)Solid(RetroYellow) : emberPill;
-                resources["TabPillRed"] = IsRetro ? (Brush)Solid(RetroRed) : emberPill;
-                resources["TabPillGreenGlow"] = IsRetro ? RetroGreen : accentColour;
-                resources["TabPillYellowGlow"] = IsRetro ? RetroYellow : accentColour;
-                resources["TabPillRedGlow"] = IsRetro ? RetroRed : accentColour;
-
-                // the accent buttons wear the same pill: the palette's gradient and pale rim normally,
-                // the solid red of Retro's Settings tab there, because the gradient starts green and
-                // made every button in the app look green in that palette
-                resources["ButtonFill"] = IsRetro ? (Brush)Solid(RetroRed) : emberPill;
-                resources["ButtonGlowColor"] = IsRetro ? RetroRed : accentColour;
                 // the rim a button lights up with under the pointer: the palette's bright text colour
                 // normally, a lighter red in Retro — white looked foreign on the red pill
                 resources["ButtonHoverEdge"] = IsRetro
@@ -211,6 +261,12 @@ namespace Aviqualizer
                 resources["GhostButtonEdge"] = IsRetro
                     ? (Brush)Solid(Color.FromRgb(0x4A, 0x16, 0x10))
                     : (Brush)resources["ThemeLineStrong"];
+                // outlined buttons light up the way the preset and output bars do: the palette
+                // accent normally, the window frame's metal lip (OutsideRim) in Retro, so the hover
+                // takes the silver / gold / matte black bezel chosen in the Settings page
+                resources["ButtonHoverRim"] = IsRetro && resources.Contains("OutsideRim")
+                    ? resources["OutsideRim"]
+                    : resources["ThemeAccent"];
 
                 // the tabs' hover outline follows the same rule: the tab's own colour in retro,
                 // the palette accent (a solid colour, as before) everywhere else
@@ -225,7 +281,6 @@ namespace Aviqualizer
                 resources["ThemeAccentHover"] = Solid(Lighten(symbol, 0.24));
                 resources["ThemeAccentPress"] = Solid(Lighten(symbol, 0.44));
 
-                resources["WordmarkBrush"] = WordmarkGradient();
                 resources["SliderFillGradient"] = IsRetro ? (Brush)Solid(RetroYellow) : (Brush)SliderGradient();
             }
 
@@ -233,7 +288,60 @@ namespace Aviqualizer
             Changed?.Invoke(null, EventArgs.Empty);
         }
 
-        /// <summary>Diagonal pill gradient used by tabs, accent buttons and the selected preset row.</summary>
+        /// <summary>
+        /// Writes the window's filled accents with the Dim Lights amount mixed in: the pill gradient,
+        /// the checked header tabs, the accent buttons and their glow, the checked boxes, the bar
+        /// behind the selected preset row and the header wordmark. They are all bound with
+        /// DynamicResource, so moving the slider repaints them without rebuilding a control; Apply
+        /// calls this too, once it has set the palette.
+        /// </summary>
+        private static void ApplyFills()
+        {
+            if (Application.Current == null) return;
+            ResourceDictionary resources = Application.Current.Resources;
+
+            Color accent = IsRetro ? RetroYellow : Shift(Color.FromRgb(0xFF, 0x8A, 0x22));
+            // the drop shadows are accent light too — the halo round the selected preset row, the
+            // switch's glow — so they go down with the fills they light
+            resources["ThemeAccentColor"] = Dim(accent);
+
+            Brush pill = Dimmed(EmberGradient());
+            resources["EmberGradient"] = pill;
+
+            // the checked header tab is filled with its own colour instead of the ember gradient in
+            // retro — Equalizer green, Presets and Processing amber, Settings red — glow included.
+            // Every other palette points all three at the gradient, which is what those tabs show.
+            resources["TabPillGreen"] = IsRetro ? (Brush)Solid(Dim(RetroGreen)) : pill;
+            resources["TabPillYellow"] = IsRetro ? (Brush)Solid(Dim(RetroYellow)) : pill;
+            resources["TabPillRed"] = IsRetro ? (Brush)Solid(Dim(RetroRed)) : pill;
+            resources["TabPillGreenGlow"] = IsRetro ? Dim(RetroGreen) : Dim(accent);
+            resources["TabPillYellowGlow"] = IsRetro ? Dim(RetroYellow) : Dim(accent);
+            resources["TabPillRedGlow"] = IsRetro ? Dim(RetroRed) : Dim(accent);
+
+            // the accent buttons wear the same pill: the palette's gradient normally, the solid red
+            // of Retro's Settings tab there, because the gradient starts green in that palette
+            resources["ButtonFill"] = IsRetro ? (Brush)Solid(Dim(RetroRed)) : pill;
+            resources["ButtonGlowColor"] = IsRetro ? Dim(RetroRed) : Dim(accent);
+
+            resources["WordmarkBrush"] = Dimmed(WordmarkGradient());
+            resources["PillInk"] = Solid(PillInkColour());
+        }
+
+        /// <summary>
+        /// The ink that sits on a filled pill — the checked tab, the accent buttons, the checked box's
+        /// tick, the selected preset row. Every other palette keeps the bright ink: the labels stay
+        /// white whether Dim Lights is at its top (full-brightness fill) or pulled all the way down.
+        /// Retro's pills are the ladder's flat green / amber / red, where black text is the readable
+        /// one — the same relationship the ladder has always had on a lit bar.
+        /// </summary>
+        private static Color PillInkColour()
+            => IsRetro ? Color.FromRgb(0x00, 0x00, 0x00) : Shift(Color.FromRgb(0xFF, 0xF6, 0xEA));
+
+        /// <summary>
+        /// Diagonal pill gradient used by tabs, accent buttons and the selected preset row. The
+        /// ramp runs deep to pale — the pale end last, so a filled pill reads dark at its top-left
+        /// corner and lifts towards the bottom-right. Retro keeps its own green-to-red ladder.
+        /// </summary>
         public static LinearGradientBrush EmberGradient()
         {
             if (IsRetro) return RetroGradient(new Point(0, 0), new Point(1, 1));
@@ -243,32 +351,14 @@ namespace Aviqualizer
                 StartPoint = new Point(0, 0),
                 EndPoint = new Point(1, 1)
             };
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)), 0));
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xD2, 0x50, 0x0C)), 0));
             brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0x9A, 0x2E)), 0.5));
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xD2, 0x50, 0x0C)), 1));
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)), 1));
             brush.Freeze();
             return brush;
         }
 
-        /// <summary>Swatch preview for a palette: the pill gradient in that colour.</summary>
-        public static LinearGradientBrush GradientFor(Palette palette)
-        {
-            if (palette.Key.Equals("retro", StringComparison.OrdinalIgnoreCase))
-                return RetroGradient(new Point(0, 0), new Point(1, 1));
-
-            var brush = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(1, 1)
-            };
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xC4, 0x6A), palette), 0));
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0x9A, 0x2E), palette), 0.5));
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xD2, 0x50, 0x0C), palette), 1));
-            brush.Freeze();
-            return brush;
-        }
-
-        /// <summary>The retro swatch and pills: the spectrum ladder's green, amber and red.</summary>
+        /// <summary>The retro pills: the spectrum ladder's green, amber and red.</summary>
         private static LinearGradientBrush RetroGradient(Point start, Point end)
         {
             var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
@@ -331,9 +421,9 @@ namespace Aviqualizer
                 StartPoint = new Point(0, 0),
                 EndPoint = new Point(1, 0.2)
             };
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xE8, 0xC8)), 0));
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xE0, 0x5C, 0x10)), 0));
             brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0x9A, 0x2E)), 0.55));
-            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xE0, 0x5C, 0x10)), 1));
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xE8, 0xC8)), 1));
             brush.Freeze();
             return brush;
         }

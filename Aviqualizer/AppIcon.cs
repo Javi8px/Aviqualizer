@@ -52,8 +52,11 @@ namespace Aviqualizer
         /// (header and compact bar); the shipped icon keeps the original dark tile, because a
         /// transparent housing disappears on a light desktop and reads as a frame on a dark one.
         /// </summary>
-        public static Bitmap Draw(int size, bool glass = true)
+        public static Bitmap Draw(int size, bool glass = true, Palette palette = null)
         {
+            // the theme row draws one mark per palette, so the colour family is a parameter rather
+            // than whatever happens to be active; everything else passes nothing and gets the current
+            palette ??= Theme.Current;
             var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
             using Graphics g = Graphics.FromImage(bitmap);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -93,7 +96,7 @@ namespace Aviqualizer
             float segmentHeight = pitch - segmentGap;
             float segmentRadius = Math.Max(0.4f, Math.Min(barWidth, segmentHeight) * 0.22f);
 
-            bool retro = Theme.IsRetro;
+            bool retro = palette.Key.Equals("retro", StringComparison.OrdinalIgnoreCase);
             (float Position, int R, int G, int B)[] stops = retro ? RetroBarStops : BarStops;
 
             for (int i = 0; i < Heights.Length; i++)
@@ -107,7 +110,7 @@ namespace Aviqualizer
                     float cellTop = baseline - (rows - row) * pitch;
                     float y = cellTop + segmentGap / 2f;
 
-                    Color colour = RampColor(stops, (row + 0.5f) / rows, retro);
+                    Color colour = RampColor(stops, (row + 0.5f) / rows, palette);
                     using GraphicsPath segment = RoundedRect(
                         x, y, barWidth, Math.Max(0.6f, segmentHeight), segmentRadius);
                     using var brush = new SolidBrush(colour);
@@ -119,7 +122,7 @@ namespace Aviqualizer
             float floorHeight = Math.Max(1f, size * 0.035f);
             using (GraphicsPath floor = RoundedRect(
                 left, baseline, right - left, floorHeight, floorHeight / 2f))
-            using (var brush = new SolidBrush(RampColor(stops, 1f, retro)))
+            using (var brush = new SolidBrush(RampColor(stops, 1f, palette)))
             {
                 g.FillPath(brush, floor);
             }
@@ -279,10 +282,10 @@ namespace Aviqualizer
         }
 
         private static Color RampColor(
-            (float Position, int R, int G, int B)[] stops, float t, bool retro)
+            (float Position, int R, int G, int B)[] stops, float t, Palette palette)
         {
             if (t <= stops[0].Position)
-                return Finish(stops[0].R, stops[0].G, stops[0].B, retro);
+                return Finish(stops[0].R, stops[0].G, stops[0].B, palette);
 
             for (int s = 1; s < stops.Length; s++)
             {
@@ -297,17 +300,17 @@ namespace Aviqualizer
                     (int)Math.Round(from.R + (to.R - from.R) * k),
                     (int)Math.Round(from.G + (to.G - from.G) * k),
                     (int)Math.Round(from.B + (to.B - from.B) * k),
-                    retro);
+                    palette);
             }
 
             (float Position, int R, int G, int B) last = stops[stops.Length - 1];
-            return Finish(last.R, last.G, last.B, retro);
+            return Finish(last.R, last.G, last.B, palette);
         }
 
-        private static Color Finish(int r, int g, int b, bool retro)
-            => retro
+        private static Color Finish(int r, int g, int b, Palette palette)
+            => palette.Key.Equals("retro", StringComparison.OrdinalIgnoreCase)
                 ? Color.FromArgb(255, r, g, b)
-                : Themed(r, g, b);
+                : Themed(r, g, b, palette);
 
         /// <summary>HICON for Shell_NotifyIcon; the caller owns (and destroys) it.</summary>
         public static IntPtr CreateHandle(int size, bool glass = true)
@@ -324,11 +327,11 @@ namespace Aviqualizer
         }
 
         /// <summary>WPF window icon (what the taskbar draws).</summary>
-        public static BitmapSource CreateImageSource(int size, bool glass = true)
+        public static BitmapSource CreateImageSource(int size, bool glass = true, Palette palette = null)
         {
             try
             {
-                using Bitmap bitmap = Draw(size, glass);
+                using Bitmap bitmap = Draw(size, glass, palette);
                 IntPtr handle = bitmap.GetHicon();
                 try
                 {
@@ -348,8 +351,8 @@ namespace Aviqualizer
             }
         }
 
-        private static Color Themed(int r, int g, int b)
-            => Theme.Shift(System.Windows.Media.Color.FromRgb((byte)r, (byte)g, (byte)b)).ToDrawing();
+        private static Color Themed(int r, int g, int b, Palette palette)
+            => Theme.Shift(System.Windows.Media.Color.FromRgb((byte)r, (byte)g, (byte)b), palette).ToDrawing();
 
         private static GraphicsPath RoundedRect(float x, float y, float w, float h, float r)
         {
