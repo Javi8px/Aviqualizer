@@ -39,7 +39,7 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(BackColor);
+            CarbonSurface.PaintBehind(g, this);
 
             int top = (Height - BoxSize) / 2;
             Rectangle box = new Rectangle(0, top, BoxSize, BoxSize);

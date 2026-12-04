@@ -41,7 +41,7 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(BackColor);
+            CarbonSurface.PaintBehind(g, this);
 
             Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
 

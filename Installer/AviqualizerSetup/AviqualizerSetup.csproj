@@ -24,6 +24,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\Aviqualizer\Assets\av-wordmark.png" LogicalName="assets.av-wordmark.png" />
     <EmbeddedResource Include="..\..\Aviqualizer\Assets\aviqualizer.ico" LogicalName="assets.aviqualizer.ico" />
+    <EmbeddedResource Include="..\..\Aviqualizer\Assets\background.jpg" LogicalName="assets.background.jpg" />
     <EmbeddedResource Include="payload\app.zip" LogicalName="payload.app.zip" />
     <EmbeddedResource Include="payload\cable.zip" LogicalName="payload.cable.zip" Condition="Exists('payload\cable.zip')" />
   </ItemGroup>

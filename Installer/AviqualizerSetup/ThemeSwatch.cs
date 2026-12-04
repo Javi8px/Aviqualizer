@@ -55,7 +55,7 @@ namespace AviqualizerSetup
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.Clear(BackColor);
+            CarbonSurface.PaintBehind(g, this);
 
             int size = Math.Max(8, Math.Min(ClientSize.Width, ClientSize.Height));
 

@@ -85,6 +85,8 @@ namespace AviqualizerSetup
 
         protected override void OnHandleCreated(EventArgs e)
         {
+            CarbonSurface.Build(ClientSize);
+
             base.OnHandleCreated(e);
 
             try
@@ -104,7 +106,16 @@ namespace AviqualizerSetup
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            CarbonSurface.Build(ClientSize);
             ApplyRegion();
+        }
+
+        /// <summary>The carbon weave the app lays behind its own window.</summary>
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Surface);
+            CarbonSurface.Build(ClientSize);
+            CarbonSurface.PaintAt(e.Graphics, Point.Empty);
         }
 
         private void ApplyRegion()
@@ -118,21 +129,44 @@ namespace AviqualizerSetup
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            PaintBorder(e.Graphics);
+            PaintFrame(e.Graphics);
         }
 
         /// <summary>
-        /// Draws the rounded outline one pixel inside the window region. Child controls
-        /// paint over the form, so the header calls this too and the outline stays whole.
+        /// The app's 3 px metal bezel: pale lips at the top and bottom, near-black sides, run round
+        /// the same 13 px corner. Child controls paint over the form, so the header calls this too
+        /// and the band stays whole.
         /// </summary>
-        private void PaintBorder(Graphics g)
+        private void PaintFrame(Graphics g)
         {
             Size size = ClientSize;
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using GraphicsPath border = RoundedRect(new Rectangle(1, 1, size.Width - 3, size.Height - 3), 13);
-            using Pen pen = new Pen(Stroke, 1.4f);
-            g.DrawPath(pen, border);
+            using GraphicsPath frame = RoundedRect(new Rectangle(2, 2, size.Width - 5, size.Height - 5), 12);
+
+            var blend = new ColorBlend
+            {
+                Colors = new[]
+                {
+                    Color.FromArgb(0xB4, 0xB4, 0xB4),
+                    Color.FromArgb(0x3A, 0x3A, 0x3A),
+                    Color.FromArgb(0x23, 0x23, 0x23),
+                    Color.FromArgb(0x1C, 0x1C, 0x1C),
+                    Color.FromArgb(0x23, 0x23, 0x23),
+                    Color.FromArgb(0x3A, 0x3A, 0x3A),
+                    Color.FromArgb(0xB4, 0xB4, 0xB4)
+                },
+                Positions = new[] { 0f, 0.008f, 0.02f, 0.5f, 0.98f, 0.992f, 1f }
+            };
+
+            using var metal = new LinearGradientBrush(
+                new Rectangle(0, 0, size.Width, size.Height), Color.White, Color.White, 90f)
+            {
+                InterpolationColors = blend
+            };
+
+            using var pen = new Pen(metal, 3f);
+            g.DrawPath(pen, frame);
         }
 
         private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
@@ -166,6 +200,7 @@ namespace AviqualizerSetup
             {
                 Text = "Installs the equaliser, its shortcuts and the VB-CABLE Virtual Audio Device.",
                 ForeColor = Muted,
+                BackColor = Color.Transparent,
                 Location = new Point(26, 80),
                 Size = new Size(600, 34)
             };
@@ -174,25 +209,23 @@ namespace AviqualizerSetup
             {
                 Text = "Install folder",
                 ForeColor = Muted,
+                BackColor = Color.Transparent,
                 Location = new Point(26, 122),
                 AutoSize = true
             };
 
-            // framed like the Browse button: same 1 px Stroke line, dark card fill and height
-            Panel pathFrame = new Panel
+            // the app's rounded card plate, carbon showing through the corners
+            CardPanel pathFrame = new CardPanel
             {
                 Location = new Point(26, 142),
-                Size = new Size(502, 32),
-                BackColor = Card
+                Size = new Size(502, 32)
             };
-            pathFrame.Paint += (_, e) => ControlPaint.DrawBorder(
-                e.Graphics, pathFrame.ClientRectangle, Stroke, ButtonBorderStyle.Solid);
 
-            _path.BackColor = Card;
+            _path.BackColor = Color.Black;
             _path.ForeColor = Foreground;
             _path.BorderStyle = BorderStyle.None;
-            _path.Width = 490;
-            _path.Location = new Point(6, (pathFrame.Height - _path.Height) / 2);
+            _path.Width = 486;
+            _path.Location = new Point(8, 7);
             _path.Text = _options.InstallDir;
             pathFrame.Controls.Add(_path);
 
@@ -232,28 +265,36 @@ namespace AviqualizerSetup
             _install.Text = "Install";
             _install.Location = new Point(440, 332);
             _install.Size = new Size(194, 46);
-            _install.BackColor = Surface;
             _install.Font = new Font("Segoe UI Semibold", 10f);
             _install.Click += async (_, __) => await InstallAsync();
 
-            _log.Location = new Point(26, 392);
-            _log.Size = new Size(608, 172);
-            _log.BackColor = Field;
+            // the log sits in the same card as the folder field instead of a bare rectangle
+            CardPanel logCard = new CardPanel
+            {
+                Location = new Point(24, 390),
+                Size = new Size(612, 172)
+            };
+
+            _log.Location = new Point(8, 8);
+            _log.Size = new Size(596, 156);
+            _log.BackColor = Color.Black;
             _log.ForeColor = Muted;
             _log.BorderStyle = BorderStyle.None;
             _log.ReadOnly = true;
             _log.Font = new Font("Consolas", 9f);
+            logCard.Controls.Add(_log);
 
             Label version = new Label
             {
                 Text = "Version " + AppVersion(),
                 ForeColor = Muted,
                 Font = new Font("Segoe UI", 8.5f),
+                BackColor = Color.Transparent,
                 Location = new Point(26, 566),
                 AutoSize = true
             };
 
-            Controls.AddRange(new Control[] { subtitle, pathLabel, pathFrame, browse, _desktop, _autostart, _cable, _launch, themes, _install, _log, version });
+            Controls.AddRange(new Control[] { subtitle, pathLabel, pathFrame, browse, _desktop, _autostart, _cable, _launch, themes, _install, logCard, version });
         }
 
         /// <summary>Header copied from the app: wordmark on the left, window glyphs on the right.</summary>
@@ -263,10 +304,10 @@ namespace AviqualizerSetup
             {
                 Location = new Point(0, 0),
                 Size = new Size(ClientSize.Width, 68),
-                BackColor = Surface
+                BackColor = Color.Transparent
             };
             header.MouseDown += BeginDrag;
-            header.Paint += (_, e) => PaintBorder(e.Graphics);
+            header.Paint += (_, e) => PaintFrame(e.Graphics);
 
             // the app mark first, then the wordmark: same order as the app's own header
             const int markSize = 34;
@@ -276,7 +317,7 @@ namespace AviqualizerSetup
                 Location = new Point(16, (68 - markSize) / 2),
                 Size = new Size(markSize, markSize),
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = Surface,
+                BackColor = Color.Transparent,
                 Enabled = false,
                 AccessibleName = "Aviqualizer mark"
             };
@@ -294,7 +335,7 @@ namespace AviqualizerSetup
                     Location = new Point(16 + markSize + 10, (68 - height) / 2),
                     Size = new Size(width, height),
                     SizeMode = PictureBoxSizeMode.Zoom,
-                    BackColor = Surface,
+                    BackColor = Color.Transparent,
                     Enabled = false // let the header take the drag
                 };
 
@@ -316,13 +357,14 @@ namespace AviqualizerSetup
             {
                 Location = new Point(26, 294),
                 Size = new Size(560, 36),
-                BackColor = Surface
+                BackColor = Color.Transparent
             };
 
             Label label = new Label
             {
                 Text = "Installer theme",
                 ForeColor = Muted,
+                BackColor = Color.Transparent,
                 Location = new Point(0, 8),
                 AutoSize = true
             };

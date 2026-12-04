@@ -34,7 +34,9 @@ app rather than for the code.
 - **The setup window picks a theme the same way the app does.** Its seven gradient pills are replaced by
   the app's glass housing mark, drawn in each palette and dimmed the way the Settings row dims the six
   that are not in use, and its header wordmark now wears the app's own gradient — dark ember to pale
-  metal, or the three solid Retro blocks — instead of a diagonal wash across the letters.
+  metal, or the three solid Retro blocks — instead of a diagonal wash across the letters. The rest of
+  the window follows: the app's carbon weave behind everything, its 3 px steel bezel round the edge,
+  and the folder field and log sitting on the same rounded 40 % smoke cards as the app's panels.
 - **The manual is rewritten for 1.2.** Every app capture is taken again from this build, and the book
   gains a page on the wall's track bar and lyrics, a page on the three bezel metals, a Dim Lights
   before-and-after, the save-preset dialog, and the new installer shots. Requirements now read
