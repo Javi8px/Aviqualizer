@@ -33,6 +33,12 @@ namespace Aviqualizer
         /// <summary>Which metal the bezel is made of: "silver", "gold" or "black".</summary>
         public string Bezel { get; set; } = "silver";
 
+        /// <summary>
+        /// How large the main window is drawn: 100, 75 or 50 per cent of its designed 1180 x 706. For a
+        /// laptop screen that cannot take the window at full size. The slim bar is never scaled.
+        /// </summary>
+        public int UiScale { get; set; } = 100;
+
         /// <summary>The full-screen visualiser carries the track bar along its top.</summary>
         public bool FullScreenNowPlaying { get; set; } = true;
 

@@ -87,6 +87,9 @@ namespace Aviqualizer
         /// <summary>How many pixels the words take to fade out at either end of the bar.</summary>
         private const double CompactLyricFade = 30;
 
+        /// <summary>How long the highlight takes to cross-fade from one line to the next.</summary>
+        private const double CompactLyricGlowMs = 220;
+
         /// <summary>The pace the words fall back to when the sheet has no next line to wait for.</summary>
         private const double CompactLyricSpeed = 700;
 
@@ -219,6 +222,10 @@ namespace Aviqualizer
                 _spotTimer.Stop();
                 _spotTimer.Start();
             };
+
+            // the window's own scale first: its spot is restored against the size that gives it
+            ApplyUiScale();
+            UpdateScaleSelection();
 
             RestoreWindowSpot();
 
@@ -355,12 +362,74 @@ namespace Aviqualizer
             UpdateThemeSelection();
         }
 
+        // the size the window is designed at; the scale setting divides it
+        private const double DesignWidth = 1180;
+        private const double DesignHeight = 706;
+
+        /// <summary>
+        /// Draws the main window at the chosen scale: the whole window is laid out smaller and the
+        /// window is sized to match, so every page keeps its proportions and nothing is cut off. The
+        /// slim bar is a layer of its own and is never scaled - it is a 23 px strip already, and its
+        /// length is the user's to pull.
+        /// </summary>
+        private void ApplyUiScale()
+        {
+            double scale = Math.Clamp(_settings.UiScale, 50, 100) / 100.0;
+
+            FullLayout.LayoutTransform = Math.Abs(scale - 1) < 0.001
+                ? Transform.Identity
+                : new ScaleTransform(scale, scale);
+
+            if (_compact)
+            {
+                // the bar keeps its size; the window it goes back to follows the setting
+                if (!_expandedBounds.IsEmpty)
+                {
+                    _expandedBounds = new Rect(_expandedBounds.X, _expandedBounds.Y,
+                        Math.Round(DesignWidth * scale), Math.Round(DesignHeight * scale));
+                }
+
+                return;
+            }
+
+            Width = Math.Round(DesignWidth * scale);
+            Height = Math.Round(DesignHeight * scale);
+        }
+
+        private void UiScale_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.CommandParameter is not string key) return;
+            if (!int.TryParse(key, out int scale) || _settings.UiScale == scale) return;
+
+            _settings.UiScale = scale;
+            _settings.Save();
+
+            ApplyUiScale();
+            UpdateScaleSelection();
+        }
+
+        /// <summary>The scale in use reads bright; the other two sit back.</summary>
+        private void UpdateScaleSelection()
+        {
+            if (ScaleRow == null) return;
+
+            foreach (UIElement child in ScaleRow.Children)
+            {
+                if (child is not Button button) continue;
+
+                button.Opacity = button.CommandParameter is string key
+                    && int.TryParse(key, out int scale)
+                    && scale == _settings.UiScale ? 1.0 : 0.55;
+            }
+        }
+
         private void ChooseTheme(Palette palette)
         {
             Theme.Apply(palette.Key);
             _settings.Theme = palette.Key;
             _settings.Save();
             UpdateThemeSelection();
+            RefreshCompactLyricColors();
         }
 
         private void UpdateThemeSelection()
@@ -3157,11 +3226,11 @@ namespace Aviqualizer
             {
                 // a line the row is already on is walked to; a jump - a seek, a new sheet - is taken
                 // as it lies, because there is nothing to walk from
-                bool walk = _compactLyricSung >= 0;
+                int previous = _compactLyricSung;
                 _compactLyricSung = _lyricIndex;
 
-                PaintCompactLyricRow(_lyricIndex);
-                CentreCompactLyricRow(walk);
+                PaintCompactLyricRow(_lyricIndex, previous);
+                CentreCompactLyricRow(previous >= 0);
             }
         }
 
@@ -3192,7 +3261,8 @@ namespace Aviqualizer
                     Margin = new Thickness(0, 0, CompactLyricGap, 0)
                 };
 
-                line.SetResourceReference(TextBlock.ForegroundProperty, "ThemeTextBright");
+                // a brush of its own, so the accent can cross-fade in and out of it
+                line.Foreground = new SolidColorBrush(BrushColor("ThemeTextBright"));
 
                 CompactLyricRows.Children.Add(line);
                 _compactLyricLines.Add(line);
@@ -3200,15 +3270,47 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// The sung line takes the theme's accent; the rest stay bright. Only the colour changes, so
-        /// the words neither shift nor grow as the highlight travels along the row.
+        /// The highlight moves gently: the line taking over eases into the accent, the one it takes
+        /// over from eases back out to the plain colour. Only the colour changes, so the words neither
+        /// shift nor grow as the highlight travels along the row.
         /// </summary>
-        private void PaintCompactLyricRow(int index)
+        private void PaintCompactLyricRow(int index, int previous)
+        {
+            FadeCompactLyric(previous, false);
+            FadeCompactLyric(index, true);
+        }
+
+        private void FadeCompactLyric(int index, bool singing)
+        {
+            if (index < 0 || index >= _compactLyricLines.Count) return;
+
+            TextBlock line = _compactLyricLines[index];
+            Color target = BrushColor(singing ? "ThemeAccentStrong" : "ThemeTextBright");
+
+            if (line.Foreground is not SolidColorBrush brush || brush.IsFrozen)
+            {
+                line.Foreground = new SolidColorBrush(target);
+                return;
+            }
+
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(
+                target, TimeSpan.FromMilliseconds(CompactLyricGlowMs))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+            });
+        }
+
+        /// <summary>One of the theme's colours as a colour, so a brush of its own can be animated to it.</summary>
+        private static Color BrushColor(string key)
+            => Application.Current.Resources[key] is SolidColorBrush brush ? brush.Color : Colors.White;
+
+        /// <summary>Repaints the row from the current theme, instantly: used when the palette changes.</summary>
+        private void RefreshCompactLyricColors()
         {
             for (int i = 0; i < _compactLyricLines.Count; i++)
             {
-                _compactLyricLines[i].SetResourceReference(TextBlock.ForegroundProperty,
-                    i == index ? "ThemeAccentStrong" : "ThemeTextBright");
+                _compactLyricLines[i].Foreground = new SolidColorBrush(
+                    BrushColor(i == _compactLyricSung ? "ThemeAccentStrong" : "ThemeTextBright"));
             }
         }
 
