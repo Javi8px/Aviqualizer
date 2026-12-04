@@ -1,13 +1,16 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Windows.Forms;
 
 namespace AviqualizerSetup
 {
     /// <summary>
-    /// One palette in the theme row: a rounded pill of that palette's gradient, outlined
-    /// when it is the active one — the same swatch the app's Settings tab shows.
+    /// One palette in the theme row. Setup used to draw a gradient pill here; the app's Settings
+    /// page picks a theme by looking at its own glass mark, so the setup now shows that same mark
+    /// in each palette. The active one is drawn at full strength and the rest sit back, exactly as
+    /// the app dims them.
     /// </summary>
     internal sealed class ThemeSwatch : Control
     {
@@ -24,7 +27,7 @@ namespace AviqualizerSetup
             Cursor = Cursors.Hand;
             TabStop = false;
             // a swatch is a swatch, not a focusable widget: without this the base class
-            // parks a white dotted focus rectangle around the pill after every click
+            // parks a white dotted focus rectangle around the mark after every click
             SetStyle(ControlStyles.Selectable, false);
             AccessibleName = palette.Name;
             Tag = palette.Key;
@@ -50,41 +53,33 @@ namespace AviqualizerSetup
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(BackColor);
 
-            // inset by the pen so the ring is not clipped, and a radius of exactly half the
-            // height makes a true circle — the old Height/2 radius on a Width-1 box pushed
-            // the arc centres outside the rect and notched the corners
-            Rectangle bounds = Rectangle.Inflate(ClientRectangle, -1, -1);
-            using GraphicsPath pill = Rounded(bounds, Math.Min(bounds.Width, bounds.Height) / 2);
+            int size = Math.Max(8, Math.Min(ClientSize.Width, ClientSize.Height));
 
-            using (LinearGradientBrush fill = InstTheme.Gradient(bounds, InstTheme.SwatchBlend(Palette)))
-                g.FillPath(fill, pill);
+            // drawn at twice the size it is shown, so the glass rim and the segments stay crisp
+            using Bitmap mark = AppMark.Draw(size * 2, Palette);
 
-            Color ring = Active
-                ? InstTheme.Text
-                : (_hot ? InstTheme.LineHot : InstTheme.Line);
+            // the app paints the chosen mark at 100 % and the others at 55 %; hover lifts one a
+            // little so the row still answers the pointer
+            float opacity = Active ? 1f : (_hot ? 0.78f : 0.55f);
 
-            using (Pen pen = new Pen(ring, Active ? 1.8f : 1f))
-                g.DrawPath(pen, pill);
+            var attributes = new ImageAttributes();
+            attributes.SetColorMatrix(new ColorMatrix { Matrix33 = opacity },
+                ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+
+            var destination = new Rectangle(0, 0, size, size);
+            g.DrawImage(mark, destination, 0, 0, mark.Width, mark.Height,
+                GraphicsUnit.Pixel, attributes);
+            attributes.Dispose();
         }
 
         protected override void OnClick(EventArgs e)
         {
             base.OnClick(e);
             InstTheme.Set(Palette.Key);
-        }
-
-        private static GraphicsPath Rounded(Rectangle bounds, int radius)
-        {
-            int diameter = Math.Min(Math.Max(2, radius * 2), Math.Min(bounds.Width, bounds.Height));
-            GraphicsPath path = new GraphicsPath();
-            path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-            path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-            path.CloseFigure();
-            return path;
         }
     }
 }

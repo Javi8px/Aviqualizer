@@ -11,6 +11,14 @@ app rather than for the code.
 - **A tip jar on the Settings page.** *Donate on Ko-fi* sits in the About corner, under the official
   Ko-fi cup, and opens ko-fi.com/javi8 in the browser. It is the same outlined button as *Check for
   updates*, on its own row above the About line, so the version line stays where it was.
+- **Dim Lights.** A sixth slider under Bass Boost pulls the window's own lit colour down towards the
+  panel — filled pills, faders, spectrum blocks and the power ring — from 10 (the window as drawn) to
+  0 (the deepest dim). It changes no sound; it is there for a dark desk at night, and the black ink on
+  a filled pill keeps the muted state readable.
+- **The wall can carry the track and the lyrics.** Two switches under Settings → *Full Screen
+  Visualiser* decide whether the full-screen view shows the sleeve, title and artist across its top and
+  the sung line under the reflection. Both are on out of the box; turn them off and the wall is just the
+  bars.
 
 ### Changed
 
@@ -23,6 +31,13 @@ app rather than for the code.
 - **Retro's buttons carry black text.** The filled buttons, the tab labels, the selected preset row and
   the tick in a checked box are black in the Retro palette instead of white, which reads far better on
   the red fills. Every other palette keeps its cream text.
+- **The setup window picks a theme the same way the app does.** Its seven gradient pills are replaced by
+  the app's glass housing mark, drawn in each palette and dimmed the way the Settings row dims the six
+  that are not in use. The setup footer already reports the version it carries.
+- **The manual is rewritten for 1.2.** Every app capture is taken again from this build, and the book
+  gains a page on the wall's track bar and lyrics, a page on the three bezel metals, a Dim Lights
+  before-and-after, the save-preset dialog, and the new installer shots. Requirements now read
+  Windows 11 only. 21 pages, A4 landscape.
 
 ## 1.1 — 2 December 2026
 

@@ -39,8 +39,13 @@ namespace AviqualizerSetup
             (1.00f, 0x22, 0xD4, 0x0F)
         };
 
-        public static Bitmap Draw(int size)
+        /// <summary>
+        /// The mark in one palette. The setup header asks for the active one; the theme row asks
+        /// for each in turn, so every mark previews the palette it would paint.
+        /// </summary>
+        public static Bitmap Draw(int size, Palette palette = null)
         {
+            palette ??= InstTheme.Current;
             Bitmap bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
             using Graphics g = Graphics.FromImage(bitmap);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -68,7 +73,7 @@ namespace AviqualizerSetup
             float segmentHeight = pitch - segmentGap;
             float segmentRadius = Math.Max(0.4f, Math.Min(barWidth, segmentHeight) * 0.22f);
 
-            bool retro = InstTheme.IsRetro;
+            bool retro = palette.Key.Equals("retro", StringComparison.OrdinalIgnoreCase);
             (float Position, int R, int G, int B)[] stops = retro ? RetroBarStops : BarStops;
 
             for (int i = 0; i < Heights.Length; i++)
@@ -81,7 +86,7 @@ namespace AviqualizerSetup
                     float cellTop = baseline - (rows - row) * pitch;
                     float y = cellTop + segmentGap / 2f;
 
-                    Color colour = RampColor(stops, (row + 0.5f) / rows, retro);
+                    Color colour = RampColor(stops, (row + 0.5f) / rows, palette);
                     using GraphicsPath segment = RoundedRect(
                         x, y, barWidth, Math.Max(0.6f, segmentHeight), segmentRadius);
                     using SolidBrush brush = new SolidBrush(colour);
@@ -92,7 +97,7 @@ namespace AviqualizerSetup
             float floorHeight = Math.Max(1f, size * 0.035f);
             using (GraphicsPath floor = RoundedRect(
                 left, baseline, right - left, floorHeight, floorHeight / 2f))
-            using (SolidBrush brush = new SolidBrush(RampColor(stops, 1f, retro)))
+            using (SolidBrush brush = new SolidBrush(RampColor(stops, 1f, palette)))
             {
                 g.FillPath(brush, floor);
             }
@@ -248,10 +253,10 @@ namespace AviqualizerSetup
         }
 
         private static Color RampColor(
-            (float Position, int R, int G, int B)[] stops, float t, bool retro)
+            (float Position, int R, int G, int B)[] stops, float t, Palette palette)
         {
             if (t <= stops[0].Position)
-                return Finish(stops[0].R, stops[0].G, stops[0].B, retro);
+                return Finish(stops[0].R, stops[0].G, stops[0].B, palette);
 
             for (int s = 1; s < stops.Length; s++)
             {
@@ -266,17 +271,17 @@ namespace AviqualizerSetup
                     (int)Math.Round(from.R + (to.R - from.R) * k),
                     (int)Math.Round(from.G + (to.G - from.G) * k),
                     (int)Math.Round(from.B + (to.B - from.B) * k),
-                    retro);
+                    palette);
             }
 
             (float Position, int R, int G, int B) last = stops[stops.Length - 1];
-            return Finish(last.R, last.G, last.B, retro);
+            return Finish(last.R, last.G, last.B, palette);
         }
 
-        private static Color Finish(int r, int g, int b, bool retro)
-            => retro
+        private static Color Finish(int r, int g, int b, Palette palette)
+            => palette.Key.Equals("retro", StringComparison.OrdinalIgnoreCase)
                 ? Color.FromArgb(255, r, g, b)
-                : InstTheme.Shift(Color.FromArgb(255, r, g, b));
+                : InstTheme.Shift(Color.FromArgb(255, r, g, b), palette);
 
         private static GraphicsPath RoundedRect(float x, float y, float w, float h, float r)
         {

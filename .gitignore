@@ -8,3 +8,4 @@ dist/
 .verify-publish/
 gh-auth.log
 .tmp-shot/
+.tmp-manual/

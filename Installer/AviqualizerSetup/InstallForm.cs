@@ -315,7 +315,7 @@ namespace AviqualizerSetup
             Panel row = new Panel
             {
                 Location = new Point(26, 294),
-                Size = new Size(560, 32),
+                Size = new Size(560, 36),
                 BackColor = Surface
             };
 
@@ -333,13 +333,13 @@ namespace AviqualizerSetup
             {
                 ThemeSwatch swatch = new ThemeSwatch(palette)
                 {
-                    Location = new Point(x, 5),
-                    Size = new Size(22, 22)
+                    Location = new Point(x, 4),
+                    Size = new Size(28, 28)
                 };
 
                 _tooltip.SetToolTip(swatch, palette.Name);
                 row.Controls.Add(swatch);
-                x += 31;
+                x += 36;
             }
 
             return row;
