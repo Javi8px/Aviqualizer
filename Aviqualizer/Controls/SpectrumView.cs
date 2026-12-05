@@ -424,9 +424,10 @@ namespace Aviqualizer.Controls
             Lit[0][1] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)));
             Lit[0][2] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xF6, 0xEA)));
 
-            Dim[0][0] = Frozen(Theme.Shift(Color.FromRgb(0x3A, 0x1B, 0x06)));
-            Dim[0][1] = Frozen(Theme.Shift(Color.FromRgb(0x4A, 0x2A, 0x13)));
-            Dim[0][2] = Frozen(Theme.Shift(Color.FromRgb(0x4A, 0x2A, 0x13)));
+            // the blocks behind each band keep that band's own tone, as the slim bar's ladder
+            // does: a dark foot, a muted middle and a pale tip, so an unlit panel still reads in
+            // the three colours the bars light up in. Retro is untouched: it draws its own steps.
+            for (int band = 0; band < 3; band++) Dim[0][band] = Frozen(Behind(Lit[0][band].Color));
 
             // the same steps, a shade darker: the window's unlit ladder above the lit blocks
             for (int band = 0; band < DimSoft.Length; band++)
@@ -935,6 +936,12 @@ namespace Aviqualizer.Controls
             Faded = ramp;
             FadedDim = dim;
         }
+
+        /// <summary>A lit tone as the block behind it is drawn: dark, but keeping the tone's hue.</summary>
+        private static Color Behind(Color tone) => Color.FromRgb(
+            (byte)Math.Round(tone.R * 0.22 + 4),
+            (byte)Math.Round(tone.G * 0.22 + 4),
+            (byte)Math.Round(tone.B * 0.22 + 4));
 
         private static SolidColorBrush Frozen(Color c)
         {

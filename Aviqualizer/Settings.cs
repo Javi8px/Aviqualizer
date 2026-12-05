@@ -34,8 +34,12 @@ namespace Aviqualizer
         public string Bezel { get; set; } = "silver";
 
         /// <summary>
-        /// How large the main window is drawn: 100, 75 or 50 per cent of its designed 1180 x 706. For a
-        /// laptop screen that cannot take the window at full size. The slim bar is never scaled.
+        /// How large the main window is drawn: 85 to 150 per cent of its designed 1180 x 706, for a
+        /// laptop screen that cannot take the window at full size or a dense screen that wants it
+        /// larger. 100, the app's own size, is the middle of the slider, marked and held like a
+        /// detent; a fresh install opens there, and the spot the slider is left on is kept. A file
+        /// from the first slider may hold 50 or 75; both are read as 85. The slim bar is never
+        /// scaled.
         /// </summary>
         public int UiScale { get; set; } = 100;
 

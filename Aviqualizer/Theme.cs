@@ -128,9 +128,9 @@ namespace Aviqualizer
 
             if (brush is SolidColorBrush solid) return Solid(Dim(solid.Color));
 
-            if (brush is LinearGradientBrush gradient)
+            if (brush is GradientBrush gradient)
             {
-                var copy = gradient.Clone();
+                var copy = (GradientBrush)gradient.Clone();
                 foreach (GradientStop stop in copy.GradientStops)
                     stop.Color = Dim(stop.Color);
                 copy.Freeze();
@@ -311,12 +311,13 @@ namespace Aviqualizer
             Brush pill = Dimmed(EmberGradient());
             resources["EmberGradient"] = pill;
 
-            // the checked header tab is filled with its own colour instead of the ember gradient in
-            // retro — Equalizer green, Presets and Processing amber, Settings red — glow included.
-            // Every other palette points all three at the gradient, which is what those tabs show.
-            resources["TabPillGreen"] = IsRetro ? (Brush)Solid(Dim(RetroGreen)) : pill;
-            resources["TabPillYellow"] = IsRetro ? (Brush)Solid(Dim(RetroYellow)) : pill;
-            resources["TabPillRed"] = IsRetro ? (Brush)Solid(Dim(RetroRed)) : pill;
+            // the checked header tab is filled with its own colour instead of a ramp in retro —
+            // Equalizer green, Presets and Processing amber, Settings red — glow included. Every
+            // other palette points all three at the centre-out ramp, which is what those tabs show.
+            Brush tab = IsRetro ? pill : Dimmed(TabCentreGradient());
+            resources["TabPillGreen"] = IsRetro ? (Brush)Solid(Dim(RetroGreen)) : tab;
+            resources["TabPillYellow"] = IsRetro ? (Brush)Solid(Dim(RetroYellow)) : tab;
+            resources["TabPillRed"] = IsRetro ? (Brush)Solid(Dim(RetroRed)) : tab;
             resources["TabPillGreenGlow"] = IsRetro ? Dim(RetroGreen) : Dim(accent);
             resources["TabPillYellowGlow"] = IsRetro ? Dim(RetroYellow) : Dim(accent);
             resources["TabPillRedGlow"] = IsRetro ? Dim(RetroRed) : Dim(accent);
@@ -358,6 +359,28 @@ namespace Aviqualizer
             brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xD2, 0x50, 0x0C)), 0));
             brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0x9A, 0x2E)), 0.5));
             brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)), 1));
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>
+        /// The checked header tab's fill, taken from the design mock in Design mocks/buttons.png (a
+        /// copy is kept in Assets/Reference/tab-buttons.png for future work): the
+        /// face brightens straight across from a deep ember at the left to a lighter orange at the
+        /// right, with no vertical shading. The mock's own browns are not used here — its bevel was
+        /// painted from flat colours that drift off the face, so the bevel is made in the template by
+        /// darkening this same ramp, which keeps every pixel on the palette's hue.
+        /// </summary>
+        public static LinearGradientBrush TabCentreGradient()
+        {
+            var brush = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0.5),
+                EndPoint = new Point(1, 0.5)
+            };
+
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xD0, 0x55, 0x0B)), 0));
+            brush.GradientStops.Add(new GradientStop(Shift(Color.FromRgb(0xFF, 0x9E, 0x36)), 1));
             brush.Freeze();
             return brush;
         }

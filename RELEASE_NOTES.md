@@ -4,6 +4,96 @@ Newest first. Each release gets its own `##` heading (version or `Unreleased` �
 `### Added`, `### Changed` and `### Fixed` lists underneath, written for the person using the
 app rather than for the code.
 
+## 1.2.3 — Unreleased
+
+### Changed
+
+- **The window scale is a slider, 85 % to 150 %.** The three 100/75/50 chips are gone: drag the
+  slider to any whole percent — 89, 93, 122 — and the window is redrawn and resized as you drag,
+  pulled back onto the screen when it would grow past its edge, and drawn at most once a frame
+  rather than once a pixel, so the drag stays fluid. 85 % is the floor, because
+  the labels stop reading below it, and 150 % fills a 4K screen. 100 % is the middle of the
+  track, marked there, with the left half running down to 85 % and the right half up to 150 %,
+  and a new install opens on that mark. The mark is a magnet rather than a snap: a thumb dragged
+  onto 100 % holds there while the hand is still within a point of it, and a slider let go there
+  settles on it — but pushing a point past the mark is how 99, 98, 101, 102 and the rest are
+  picked, so every percent stays reachable. The value sits beside the slider and is remembered
+  once left somewhere else. The slim bar keeps its own size whatever the choice, as before.
+
+- **The slim bar's meters keep three tones when quiet.** The blocks behind the lit ones are
+  drawn in the palette's own three band colours, dimmed as Retro's always were, so the quiet
+  end of a ladder reads in three tones in every theme rather than one flat shade — the green
+  theme's tail had a single dark tone behind the live blocks.
+
+- **The main window's visualiser keeps those three tones too.** The unlit blocks above the lit
+  ones in the equaliser page's spectrum panel now take the same three band colours as the bars
+  they sit behind — a dark foot, a muted middle and a pale tip in the theme's own hue — instead
+  of one flat shade across the whole ladder. Retro keeps its own green, yellow and red steps.
+
+### Fixed
+
+- **The two reset marks now own their own half of the page.** The Processing card's mark resets
+  only the four processing sliders — volume leveling, master gain, filter Q and balance — and
+  leaves the effects, the curve and the preset the app is on exactly as they were. The Effects
+  card's mark resets the five effects and the curve, and puts the app back on the **General**
+  preset rather than leaving it on Custom; the processing sliders are not touched by it. Each mark
+  says so on the bottom line of its own page — *Reset Effects & Preset back to General*, *Processing
+  sliders reset* — for five seconds, instead of the confirmation being held back for the Settings
+  page it used to belong to. The effects mark carries the same sentence as its hover hint, so the
+  line reads *Reset Effects & Preset back to General* before it is pressed as well as after.
+
+- **A station's own song tags are read properly.** Internet radio publishes its artist and title
+  as one string — *Artist - Title* in the title field, with no artist at all, or the player's name
+  filled in for one — which the bar printed as a single long line and LRCLIB could not match. The
+  two are now separated before the bar and the lyric lookup see them, so a station that sends tags
+  gets its track named and its lyrics found. A station that sends only its own name still shows
+  just that: recognising the song from the audio would need a paid recognition service or a key,
+  and there is no free, legal one to build in.
+
+- **Every panel inside the window is squarer.** The cards, the strips and bars, the preset list and
+  its rows, the dropdown lists and the lyrics sheet had 6-8 px corners while the window's own bezel
+  kept its 14 px frame, so the panels read rounder than the window they sit in. They are now 3 px
+  (4 px for the routing help sheet), and the bezel frame is untouched.
+
+- **The checked header tab is the mock's bevel button.** Equalizer, Presets, Processing and Settings
+  are now squared, bevel-edged buttons like `Design mocks/buttons.png`: a four-step rim that darkens
+  into the pill, over a face that brightens straight across from a deep ember on the left to a light
+  orange on the right. The mock's flat brown bevel is not copied — every step is the pill's own fill
+  darkened, so the rim keeps the palette's hue, and the bevel stays inside the button.
+
+- **The slim bar's lyric line is read whole, and held when the music stops.** The words kept
+  drifting towards the next line after the music was paused, so the line the song had reached
+  was left half-way out of the bar with its start cut. That line is now held in the middle
+  while the music is paused, and kept up — rather than replaced by the track text — when
+  playback stops. The bar's fade stays at its two edges, from the spectrum panel to the volume
+  panel: the left edge always fades, so a line already sung goes out with the bar's edge rather
+  than being cut off there, and the right edge gives way to the line being sung, so its last
+  word is never dimmed — the line is read whole even when it is wider than the bar or sitting
+  still. The fade is drawn in the bar's own
+  pixels: a brush measured against the border used to be stretched by the row, which is wider
+  than the bar on purpose, and the fade slid in over the last word of the line instead of
+  stopping at the bar's edge. The words now come first, too: pulled narrower, the bar lends the
+  spectrum less of its length so the line being sung keeps the room it needs, rather than
+  running past the end of the bar and losing its last word. The line is set a little larger
+  than before, in the bar's own height, and the song and artist, shown while there is nothing
+  to sing, are set at that same size. Every line along the middle of the
+  bar is read at full strength — nothing on the row is dimmed — and the line being sung is
+  marked by the amber accent. The old dimming of the other lines made one of them read as a
+  faded line sitting in the middle of the bar.
+- **The clock follows the browser's publish time.** Chrome publishes a video's playhead once,
+  as it starts, and never ticks it: the app anchored the clock on the moment it noticed that
+  value, so the time sat a second or two behind the video and the lyrics were late. The clock is
+  now the published position plus everything since it was published, so the time — and the line
+  the lyrics are on — stays level with the music.
+- **The bezel corners meet the sides at every window scale.** The four lit corners are window-level
+  tiles, so scaling the window left them at their own 14 px radius and 3 px band while the straight
+  rim shrank with the page — at 85 % the corner bulged out of line. The tiles now take the same
+  scale, so the arc meets the sides and the bottom cleanly.
+- **The app is in the tray when Windows starts it.** Explorer starts the app before its
+  notification area exists, so the shell refused the icon and it was never tried again: the
+  equaliser ran with nothing on screen at all. The icon is now retried until the shell takes it,
+  and put back when Explorer restarts.
+
 ## 1.2.1 — 4 December 2026
 
 ### Added

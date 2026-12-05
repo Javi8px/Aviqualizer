@@ -49,7 +49,8 @@
                        VerticalAlignment="Center" Margin="3,0,0,0" IsHitTestVisible="False"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                <Border Grid.Column="1" Width="560" Height="17" Margin="8,0,0,0" CornerRadius="0"
+                <!-- the spectrum's length is set by the words: see CompactBar_SizeChanged -->
+                <Border x:Name="CompactMeterPanel" Grid.Column="1" Width="560" Height="17" Margin="8,0,0,0" CornerRadius="0"
                         Background="{DynamicResource ThemePanel}" BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1"
                         Padding="6,1" ClipToBounds="True" VerticalAlignment="Center">
                     <controls:StereoMeterView x:Name="CompactMeter"/>
@@ -64,7 +65,7 @@
                       VerticalAlignment="Center" Background="Transparent"
                       ToolTip="Click for the line being sung"
                       MouseLeftButtonDown="CompactNowPlaying_MouseLeftButtonDown">
-                    <TextBlock x:Name="CompactTrack" FontSize="10" VerticalAlignment="Center"
+                    <TextBlock x:Name="CompactTrack" FontSize="13" VerticalAlignment="Center"
                                ClipToBounds="True" IsHitTestVisible="False">
                         <Run x:Name="CompactTitleRun" FontWeight="SemiBold"
                              Foreground="{DynamicResource ThemeTextBright}"/>
@@ -76,11 +77,11 @@
                          at the pace the song gives them. Nothing to sing leaves the track text up
                          instead. -->
                     <Border x:Name="CompactLyricHost" Visibility="Collapsed" ClipToBounds="True"
-                            IsHitTestVisible="False" VerticalAlignment="Center" Height="17">
+                            IsHitTestVisible="False" VerticalAlignment="Center" Height="18">
                         <!-- a canvas: the row is wider than the bar by design, and a panel here would
                              report that width to the window and push it out -->
                         <Canvas x:Name="CompactLyricStage" ClipToBounds="True">
-                            <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal" Height="17"
+                            <StackPanel x:Name="CompactLyricRows" Orientation="Horizontal" Height="18"
                                         Canvas.Left="0" Canvas.Top="0">
                                 <StackPanel.RenderTransform>
                                     <TranslateTransform x:Name="CompactLyricShift"/>
@@ -164,7 +165,7 @@
                             </Rectangle>
                         </Viewbox>
 
-                        <Border Margin="24,0,0,0" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                        <Border Margin="24,0,0,0" CornerRadius="3" Background="{DynamicResource ThemePanelSoft}"
                                 BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="5"
                                 VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
@@ -254,7 +255,7 @@
 
                             <!-- effects card; its right side squares off while the help sheet is out, so
                                  card and sheet read as one panel -->
-                            <Border x:Name="EffectsCard" Grid.Column="0" CornerRadius="6"
+                            <Border x:Name="EffectsCard" Grid.Column="0" CornerRadius="3"
                                     Background="{DynamicResource ThemePanelSoft}"
                                     BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="16,12,16,10"
                                     ClipToBounds="True">
@@ -290,7 +291,8 @@
                                         <Button Content="&#xE777;" FontFamily="Segoe MDL2 Assets"
                                                 Style="{StaticResource IconButton}" Width="28" Height="24"
                                                 FontSize="12" HorizontalAlignment="Right"
-                                                ToolTip="Reset effects" Click="ResetEffects_Click"/>
+                                                ToolTip="Reset Effects &amp; Preset back to General"
+                                                Click="ResetEffects_Click"/>
                                     </Grid>
 
                                     <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,4,0,0">
@@ -311,7 +313,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                            <Border Grid.Column="2" CornerRadius="3" Background="{DynamicResource ThemePanelSoft}"
                                     BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="4,0">
                                 <controls:EqGraph x:Name="Graph" GainsChanged="Graph_GainsChanged"/>
                             </Border>
@@ -326,7 +328,7 @@
                                     ClipToBounds="True"
                                     IsHitTestVisible="{Binding IsVisible, ElementName=EffectsHelpPanel}">
                                 <Border x:Name="EffectsHelpPanel" Visibility="Collapsed"
-                                        CornerRadius="0,6,6,0" Background="{DynamicResource ThemePanel}"
+                                        CornerRadius="0,3,3,0" Background="{DynamicResource ThemePanel}"
                                         BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="0,1,1,1"
                                         Padding="80,12,24,14">
                                     <Border.RenderTransform>
@@ -459,7 +461,7 @@
                                        TextTrimming="CharacterEllipsis"/>
                         </Grid>
 
-                        <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="6" Background="{DynamicResource ThemePanelSoft}"
+                        <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="3" Background="{DynamicResource ThemePanelSoft}"
                                 BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="8">
                             <ListBox x:Name="PresetList" Style="{StaticResource PresetList}"
                                      SelectionChanged="PresetList_SelectionChanged">
@@ -509,7 +511,7 @@
                              and its help sheet do; AlignProcessingHelp puts each note on its
                              slider's row. The 56 px gap before the notes is the same distance the
                              effects sheet leaves between its sliders and their explanations. -->
-                        <Border Grid.Row="2" Margin="0,12,0,0" CornerRadius="6"
+                        <Border Grid.Row="2" Margin="0,12,0,0" CornerRadius="3"
                                 Background="{DynamicResource ThemePanelSoft}"
                                 BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1"
                                 Padding="16,30,24,14">
@@ -527,8 +529,8 @@
                                     </Grid.RowDefinitions>
 
                                     <!-- the heading and the reset mark, the way the effects card
-                                         carries them: the glyph resets the processing sliders and
-                                         the effects together -->
+                                         carries them: this one resets the processing sliders alone,
+                                         leaving the effects, the curve and the preset as they are -->
                                     <Grid Grid.Row="0">
                                         <TextBlock Text="Processing" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource ThemeTextBright}"
@@ -536,7 +538,7 @@
                                         <Button Content="&#xE777;" FontFamily="Segoe MDL2 Assets"
                                                 Style="{StaticResource IconButton}" Width="28" Height="24"
                                                 FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                ToolTip="Reset effects" Click="ResetEffects_Click"/>
+                                                ToolTip="Reset processing" Click="ResetProcessing_Click"/>
                                     </Grid>
 
                                     <StackPanel Grid.Row="1" Margin="0,14,0,0">
@@ -635,7 +637,7 @@
                          Row 1 of the Equalizer page keeps its 112 px, and this card's 56 px top
                          margin lands it inside that row (44 px preset bar + 12 px gap). -->
                     <Border x:Name="SpectrumPanel" Grid.Row="0" Margin="0,56,0,0" Height="100"
-                            VerticalAlignment="Top" CornerRadius="6"
+                            VerticalAlignment="Top" CornerRadius="3"
                             Background="{DynamicResource ThemePanelSoft}"
                             BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1" Padding="10,8"
                             ClipToBounds="True" MouseLeftButtonDown="SpectrumPanel_MouseLeftButtonDown"
@@ -782,24 +784,38 @@
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        Margin="28,4,0,0"/>
 
-                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,4,0,0"/>
+                            <Border Height="1" Background="{DynamicResource ThemeLine}" Margin="0,6,0,0"/>
 
                             <TextBlock Text="Window scale" FontSize="16" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextBright}" Margin="0,3,0,0"/>
-                            <TextBlock Text="The scaling will reduce to a preferable fit for your screen."
+                            <TextBlock Text="Drag to size the window from 85 % to 150 % of its own size; 100 % sits in the middle, marked and held like a detent, with the smaller half on the left. The slim bar keeps its own size."
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextSoft}"
                                        TextWrapping="Wrap" Margin="0,3,0,0"/>
-                            <StackPanel x:Name="ScaleRow" Orientation="Horizontal" Margin="0,5,0,0">
-                                <Button Content="100%" CommandParameter="100" Style="{StaticResource GhostButton}"
-                                        Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
-                                        ToolTip="100% window scale"/>
-                                <Button Content="75%" CommandParameter="75" Style="{StaticResource GhostButton}"
-                                        Height="30" Padding="12,0" Margin="0,0,6,0" Click="UiScale_Click"
-                                        ToolTip="75% window scale"/>
-                                <Button Content="50%" CommandParameter="50" Style="{StaticResource GhostButton}"
-                                        Height="30" Padding="12,0" Click="UiScale_Click"
-                                        ToolTip="50% window scale"/>
+                            <!-- one slider instead of the three chips: any whole percent on the
+                                 way, so 89 or 122 can be dialled in. The track is drawn in the
+                                 slider's own units (0-100): the middle is 100 %, the left half
+                                 runs 85…100 and the right half 100…150 (see RawForScale), so the
+                                 default sits on the centered mark instead of near an end. -->
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                <Grid Width="300" VerticalAlignment="Center">
+                                    <Slider x:Name="ScaleSlider" Style="{StaticResource GlowSlider}"
+                                            Width="300" VerticalAlignment="Center"
+                                            Minimum="0" Maximum="100" Value="50"
+                                            SmallChange="1" LargeChange="5"
+                                            IsMoveToPointEnabled="True"
+                                            Focusable="False" ToolTip="Window scale"
+                                            ValueChanged="ScaleSlider_ValueChanged"/>
+                                    <!-- the default mark: the track's middle is 100 % -->
+                                    <Rectangle x:Name="ScaleMark" Width="1.5" Height="11" Opacity="0.55"
+                                               Fill="{DynamicResource ThemeTextSoft}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsHitTestVisible="False"/>
+                                </Grid>
+                                <TextBlock x:Name="ScaleValueText" Text="100 %" MinWidth="54"
+                                           FontSize="12.5" Foreground="{DynamicResource ThemeAccentStrong}"
+                                           VerticalAlignment="Center" Margin="12,0,0,0"/>
                             </StackPanel>
+
                         </StackPanel>
                         </ScrollViewer>
 
@@ -813,7 +829,7 @@
                         <Border x:Name="RoutingHelpPanel" Grid.Row="0" Panel.ZIndex="8"
                                 Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Stretch"
                                 Margin="-6,32,0,6" MaxWidth="832" Padding="18,16,18,16"
-                                CornerRadius="8" Background="{DynamicResource ThemePanel}"
+                                CornerRadius="4" Background="{DynamicResource ThemePanel}"
                                 BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1">
                             <!-- the sheet now covers the page, so the words ride in the middle of it
                                  rather than clinging to its top edge -->
@@ -936,7 +952,7 @@
                          tinted by the palette and read as a stray line near the window's
                          bottom corners, so the pair reads by its fill alone. -->
                     <Border x:Name="LyricsPanel" Grid.Row="0" Grid.RowSpan="2" VerticalAlignment="Bottom"
-                            Height="0" Visibility="Collapsed" CornerRadius="6,6,0,0" Panel.ZIndex="4"
+                            Height="0" Visibility="Collapsed" CornerRadius="3,3,0,0" Panel.ZIndex="4"
                             Margin="0,0,0,-10"
                             ClipToBounds="True">
                         <Grid>
@@ -975,7 +991,7 @@
                     </Border>
 
                     <!-- now playing: replaces the old cable route line -->
-                    <Border x:Name="NowBar" Grid.Row="2" Height="38" Margin="0,10,0,0" CornerRadius="6"
+                    <Border x:Name="NowBar" Grid.Row="2" Height="38" Margin="0,10,0,0" CornerRadius="3"
                             Padding="9,0"
                             MouseLeftButtonDown="NowBar_MouseLeftButtonDown"
                             ToolTip="Whatever Windows is playing, through the equaliser — double-click for lyrics">
@@ -992,7 +1008,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Width="24" Height="24" CornerRadius="6" ClipToBounds="True"
+                            <Border Width="24" Height="24" CornerRadius="3" ClipToBounds="True"
                                     Background="{DynamicResource ThemeHover}" VerticalAlignment="Center">
                                 <Grid>
                                     <TextBlock x:Name="NowArtGlyph" Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets"
@@ -1065,27 +1081,27 @@
              with only its top-left quadrant showing - and the right and bottom tiles mirror it, so one
              brush serves all four and the band butts against the straight rim on both tangents. -->
         <Grid x:Name="CornerLip" Panel.ZIndex="30" IsHitTestVisible="False" Margin="0">
-            <Grid Width="14" Height="14" ClipToBounds="True"
+            <Grid x:Name="CornerClipTL" Width="14" Height="14" ClipToBounds="True"
                   HorizontalAlignment="Left" VerticalAlignment="Top">
                 <Border x:Name="CornerArcTL" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
-            <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
+            <Grid x:Name="CornerClipTR" Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Grid.RenderTransform><ScaleTransform ScaleX="-1"/></Grid.RenderTransform>
                 <Border x:Name="CornerArcTR" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
-            <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
+            <Grid x:Name="CornerClipBL" Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Left" VerticalAlignment="Bottom">
                 <Grid.RenderTransform><ScaleTransform ScaleY="-1"/></Grid.RenderTransform>
                 <Border x:Name="CornerArcBL" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         BorderBrush="{DynamicResource BezelSilverCorner}"/>
             </Grid>
-            <Grid Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
+            <Grid x:Name="CornerClipBR" Width="14" Height="14" ClipToBounds="True" RenderTransformOrigin="0.5,0.5"
                   HorizontalAlignment="Right" VerticalAlignment="Bottom">
                 <Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1"/></Grid.RenderTransform>
                 <Border x:Name="CornerArcBR" Width="28" Height="28" CornerRadius="14" BorderThickness="3,5,3,5"

@@ -118,6 +118,36 @@ namespace Aviqualizer
             }
         }
 
+        /// <summary>
+        /// The playhead alone: the timeline and the play state, without the media properties or
+        /// the sleeve. Cheap enough to be asked a few times a second, which is what keeps the
+        /// clock level with a browser that never ticks its own. <c>Updated</c> is when the
+        /// player published that position: a browser publishes it as the video starts, and the
+        /// position stays put from then on, so the publish time is what turns it into a clock.
+        /// </summary>
+        public async Task<(bool Playing, TimeSpan Position, DateTimeOffset Updated, TimeSpan Duration)> TimelineAsync()
+        {
+            try
+            {
+                GlobalSystemMediaTransportControlsSession session = await SessionAsync();
+                if (session == null) return (false, TimeSpan.Zero, default, TimeSpan.Zero);
+
+                GlobalSystemMediaTransportControlsSessionTimelineProperties timeline =
+                    session.GetTimelineProperties();
+
+                return (
+                    session.GetPlaybackInfo()?.PlaybackStatus
+                        == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
+                    timeline?.Position ?? TimeSpan.Zero,
+                    timeline?.LastUpdatedTime ?? default,
+                    timeline?.EndTime ?? TimeSpan.Zero);
+            }
+            catch
+            {
+                return (false, TimeSpan.Zero, default, TimeSpan.Zero);
+            }
+        }
+
         public async Task<Track> ReadAsync()
         {
             try

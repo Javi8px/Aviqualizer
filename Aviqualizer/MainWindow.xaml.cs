@@ -79,16 +79,39 @@ namespace Aviqualizer
         private readonly List<TextBlock> _compactLyricLines = new();
         private List<string> _compactLyricSheet;   // the sheet the row was laid out from
         private int _compactLyricSung = -99;       // the line the row is holding in the middle
+        private bool _compactLyricHeld;            // the row is held still because the music is
         private const double CompactLyricGap = 14;
 
         /// <summary>The size every line of the row is set at, sung or not.</summary>
-        private const double CompactLyricFont = 12;
+        private const double CompactLyricFont = 13;
 
-        /// <summary>How many pixels the words take to fade out at either end of the bar.</summary>
+        /// <summary>How many pixels the words take to fade out at the right end of the bar.</summary>
         private const double CompactLyricFade = 30;
 
         /// <summary>How long the highlight takes to cross-fade from one line to the next.</summary>
         private const double CompactLyricGlowMs = 220;
+
+        /// <summary>
+        /// How much a line that is not being sung is held back: not at all. Only the two ends of
+        /// the bar fade, so every line along the middle of it is read at full strength, and the
+        /// line being sung is marked by the amber accent rather than by dimming the others.
+        /// </summary>
+        private const double CompactLyricDim = 1;
+
+        /// <summary>The spectrum's longest length, at the bar's full width.</summary>
+        private const double CompactSpectrum = 560;
+
+        /// <summary>The shortest length the spectrum is pulled down to before the words give way.</summary>
+        private const double CompactMeterMin = 220;
+
+        /// <summary>
+        /// The room the words are given before the spectrum takes its length: enough for the line
+        /// being sung to be read whole with a fade of its own width left at either end of the bar.
+        /// </summary>
+        private const double CompactWordsMin = 430;
+
+        /// <summary>The bar's margins, the logo, the volume and the transport, in pixels.</summary>
+        private const double CompactChrome = 255;
 
         /// <summary>The pace the words fall back to when the sheet has no next line to wait for.</summary>
         private const double CompactLyricSpeed = 700;
@@ -99,8 +122,19 @@ namespace Aviqualizer
         private string _trackTitle = string.Empty;
         private string _trackArtist = string.Empty;
 
-        // the position/time line ticks locally between media polls
-        private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+        // the position/time line is drawn from the local clock ten times a second, so the seconds
+        // turn over as they happen rather than up to a second late
+        private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+
+        // the playhead alone, asked four times a second: a browser reports it about once a
+        // second, so this is what keeps the clock and the lyrics level with the music
+        private readonly DispatcherTimer _timelineTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+        private bool _readingTimeline;
+
+        // the window scale is redrawn at most once a frame while the slider is dragged: the
+        // slider raises a change for every pixel of the mouse, and a resize on each of those
+        // is what made the drag stutter
+        private readonly DispatcherTimer _scaleApply = new() { Interval = TimeSpan.FromMilliseconds(16) };
         // a player can keep reporting the old state for a while after a click; hold our intent
         private DateTime _playIntentUntil;
         private bool _playIntent;
@@ -135,8 +169,20 @@ namespace Aviqualizer
         private bool _suppress;
         private int _statusTicks;
 
+        // true while the window is still being built and while the scale slider is being brought
+        // in line with the saved setting: a value moved in code must not be written back
+        private bool _syncingScale = true;
+
+        // the 100 % mark is a magnet rather than a release snap: a hand on the thumb is followed,
+        // but while it is still within a point of the mark the thumb stays on it. Pushing past
+        // that point is how 99 or 101 is picked, so those neighbours are ordinary percents
+        private bool _scaleHeld;
+        private bool _scaleDragging;
+
         // virtual-cable routing: the device Windows gets back when routing stops
         private bool _routing;
+        // the cable was in the path when the power switch went off, so it goes back on power up
+        private bool _routingBeforePowerOff;
         private string _physicalDefaultId;
 
         // set while the routing switch is being moved by the app rather than by the user
@@ -224,8 +270,8 @@ namespace Aviqualizer
             };
 
             // the window's own scale first: its spot is restored against the size that gives it
+            SyncScaleSlider();
             ApplyUiScale();
-            UpdateScaleSelection();
 
             RestoreWindowSpot();
 
@@ -263,6 +309,8 @@ namespace Aviqualizer
             _timer.Tick += OnTick;
             _nowTimer.Tick += async (_, __) => await RefreshNowPlaying();
             _clockTimer.Tick += (_, __) => UpdateTime();
+            _scaleApply.Tick += (_, __) => FlushScale();
+            _timelineTimer.Tick += async (_, __) => await RefreshTimeline();
             _lyricTimer.Tick += (_, __) => Lyrics_Tick();
 
             // the bar comes back showing whichever of the track and the line being sung was up
@@ -277,6 +325,20 @@ namespace Aviqualizer
             };
 
             SizeChanged += CompactBar_SizeChanged;
+
+            // the mark's magnet is felt under a hand on the thumb, so the drag is bracketed: the
+            // hand takes the thumb off the mark by pushing, and letting go writes what it settled on
+            ScaleSlider.PreviewMouseLeftButtonDown += (_, __) =>
+            {
+                _scaleDragging = true;
+                _scaleHeld = false;
+            };
+            ScaleSlider.PreviewMouseLeftButtonUp += (_, __) =>
+            {
+                _scaleDragging = false;
+                ReleaseScale();
+            };
+            ScaleSlider.LostMouseCapture += (_, __) => _scaleDragging = false;
 
             PreviewKeyDown += MainWindow_PreviewKeyDown;
             Loaded += OnLoaded;
@@ -298,6 +360,8 @@ namespace Aviqualizer
                 }
 
                 _lyricTimer.Stop();
+                _timelineTimer.Stop();
+                _scaleApply.Stop();
 
                 _tray?.Dispose();
                 RestoreDefaultDevice();
@@ -366,6 +430,12 @@ namespace Aviqualizer
         private const double DesignWidth = 1180;
         private const double DesignHeight = 706;
 
+        // the slider's ends: 85 % is the smallest scale whose 11.5 px labels still read (50 and
+        // 75 were tried and are too small), and 150 % fills a 4K screen's usable height without
+        // asking for anything outside the desktop
+        private const int MinUiScale = 85;
+        private const int MaxUiScale = 150;
+
         /// <summary>
         /// Draws the main window at the chosen scale: the whole window is laid out smaller and the
         /// window is sized to match, so every page keeps its proportions and nothing is cut off. The
@@ -374,7 +444,12 @@ namespace Aviqualizer
         /// </summary>
         private void ApplyUiScale()
         {
-            double scale = Math.Clamp(_settings.UiScale, 50, 100) / 100.0;
+            int percent = Math.Clamp(_settings.UiScale, MinUiScale, MaxUiScale);
+            double scale = percent / 100.0;
+
+            if (ScaleValueText != null) ScaleValueText.Text = percent + " %";
+
+            ApplyCornerScale(scale);
 
             FullLayout.LayoutTransform = Math.Abs(scale - 1) < 0.001
                 ? Transform.Identity
@@ -396,31 +471,236 @@ namespace Aviqualizer
             Height = Math.Round(DesignHeight * scale);
         }
 
-        private void UiScale_Click(object sender, RoutedEventArgs e)
+        /// <summary>
+        /// The four lit corners are window-level quarter tiles, siblings of FullLayout rather than
+        /// children of it: the layout transform draws the rim inside FullLayout at the chosen scale
+        /// but leaves the tiles at theirs. At 85 % the straight band is 2.55 px and its radius 11.9
+        /// while the arc kept 3 px and 14, so the corner stepped out of line with the sides and the
+        /// bottom. Each tile is drawn at the same scale instead, so the arc meets both tangents.
+        /// </summary>
+        private void ApplyCornerScale(double scale)
         {
-            if (sender is not Button button || button.CommandParameter is not string key) return;
-            if (!int.TryParse(key, out int scale) || _settings.UiScale == scale) return;
+            double tile = 14 * scale;
+            double arc = 28 * scale;
+            var thickness = new Thickness(3 * scale, 5 * scale, 3 * scale, 5 * scale);
 
-            _settings.UiScale = scale;
-            _settings.Save();
+            foreach (Grid clip in new[] { CornerClipTL, CornerClipTR, CornerClipBL, CornerClipBR })
+            {
+                clip.Width = tile;
+                clip.Height = tile;
+            }
 
-            ApplyUiScale();
-            UpdateScaleSelection();
+            foreach (Border border in new[] { CornerArcTL, CornerArcTR, CornerArcBL, CornerArcBR })
+            {
+                border.Width = arc;
+                border.Height = arc;
+                border.CornerRadius = new CornerRadius(arc / 2);
+                border.BorderThickness = thickness;
+            }
         }
 
-        /// <summary>The scale in use reads bright; the other two sit back.</summary>
-        private void UpdateScaleSelection()
+        // the deadband around 100 %: the hand has to push a point of window size past the mark
+        // before the thumb leaves it. A point either way keeps 99 and 101 within reach as ordinary
+        // percents, while passing through the middle still sticks there
+        private const double ScaleDetent = 1.0;
+
+        /// <summary>
+        /// The slider's own units for a percent, before it is rounded to a whole one. The track's
+        /// middle is 100 %, the left half runs down to 85 and the right half up to 150: the default
+        /// then sits on the centered mark rather than near an end, while both the readable floor
+        /// and the 4K ceiling stay.
+        /// </summary>
+        private static double RawForPercent(double percent)
         {
-            if (ScaleRow == null) return;
+            percent = Math.Clamp(percent, MinUiScale, MaxUiScale);
 
-            foreach (UIElement child in ScaleRow.Children)
+            return percent <= 100
+                ? (percent - MinUiScale) * 50.0 / (100 - MinUiScale)
+                : 50 + (percent - 100) * 50.0 / (MaxUiScale - 100);
+        }
+
+        /// <summary>The percent the thumb is on, before it is rounded to a whole one.</summary>
+        private static double PercentForRaw(double raw)
+        {
+            double percent = raw <= 50
+                ? MinUiScale + raw / 50.0 * (100 - MinUiScale)
+                : 100 + (raw - 50) / 50.0 * (MaxUiScale - 100);
+
+            return Math.Clamp(percent, MinUiScale, MaxUiScale);
+        }
+
+        private static double RawForScale(int percent) => RawForPercent(percent);
+
+        /// <summary>The whole percent the thumb is on.</summary>
+        private static int ScaleForRaw(double raw) => (int)Math.Round(PercentForRaw(raw));
+
+        /// <summary>Puts the thumb exactly on a whole percent.</summary>
+        private void SetScaleSlider(int percent)
+        {
+            _syncingScale = true;
+            ScaleSlider.Value = RawForScale(percent);
+            _syncingScale = false;
+        }
+
+        /// <summary>
+        /// The hand let go of the slider: the thumb settles on the whole percent the magnet left it
+        /// on, and the settings file is written once. Writing it on every pixel of the drag was half
+        /// the stutter, together with the resize on every pixel.
+        /// </summary>
+        private void ReleaseScale()
+        {
+            if (_syncingScale) return;
+
+            _scaleHeld = false;
+
+            int percent = Math.Clamp(_settings.UiScale, MinUiScale, MaxUiScale);
+
+            _settings.UiScale = percent;
+            _settings.Save();
+
+            SetScaleSlider(percent);
+            FlushScale();
+        }
+
+        /// <summary>
+        /// Draws the latest percent, once a frame: a fast drag is then one resize a frame
+        /// instead of one per pixel of the mouse, and the frame keeps the latest value.
+        /// </summary>
+        private void FlushScale()
+        {
+            _scaleApply.Stop();
+            ApplyUiScale();
+            KeepWindowOnScreen();
+        }
+
+        /// <summary>Brings the slider and its readout in line with the saved scale.</summary>
+        private void SyncScaleSlider()
+        {
+            int percent = Math.Clamp(_settings.UiScale, MinUiScale, MaxUiScale);
+
+            SetScaleSlider(percent);
+
+            if (ScaleValueText != null) ScaleValueText.Text = percent + " %";
+        }
+
+        /// <summary>
+        /// The window scale slider: any whole percent from 85 to 150. The window is redrawn and
+        /// resized under the thumb while it is dragged, so the page answers as it moves, and a spot
+        /// near an edge is pulled back onto the screen afterwards.
+        /// </summary>
+        private void ScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_syncingScale) return;
+
+            // a click on the track, the wheel and the keyboard are ordinary steps: the magnet is
+            // felt under a hand dragging the thumb, not under every way the value can be moved
+            if (!_scaleDragging)
             {
-                if (child is not Button button) continue;
+                _scaleHeld = false;
 
-                button.Opacity = button.CommandParameter is string key
-                    && int.TryParse(key, out int scale)
-                    && scale == _settings.UiScale ? 1.0 : 0.55;
+                int stepped = ScaleForRaw(e.NewValue);
+                if (_settings.UiScale == stepped) return;
+
+                _settings.UiScale = stepped;
+                if (!_scaleApply.IsEnabled) _scaleApply.Start();
+                return;
             }
+
+            double percent = PercentForRaw(e.NewValue);
+
+            if (_scaleHeld)
+            {
+                // where the hand itself is, in the slider's percent: the thumb holds on the mark
+                // until the hand is a point past it, so the deadband is the same distance however
+                // fast the drag is cut into steps
+                double pushed = PercentAtPointer();
+
+                if (Math.Abs(pushed - 100) <= ScaleDetent)
+                {
+                    HoldScale();
+                    return;
+                }
+
+                // the hand is past the deadband: the thumb lets go and settles on the percent under
+                // it, so 99, 98, 101, 102 … are picked by pushing a little further
+                _scaleHeld = false;
+
+                int landed = ScaleForRaw(RawForPercent(pushed));
+                _settings.UiScale = landed;
+
+                _syncingScale = true;
+                ScaleSlider.Value = RawForScale(landed);
+                _syncingScale = false;
+
+                if (!_scaleApply.IsEnabled) _scaleApply.Start();
+                return;
+            }
+
+            // arriving on the mark from 99 or 101 catches the thumb: get within half a point and
+            // the mark takes it, so crossing 100 sticks there instead of sliding straight past
+            if (Math.Abs(percent - 100) <= ScaleDetent / 2)
+            {
+                _scaleHeld = true;
+                HoldScale();
+                return;
+            }
+
+            int whole = ScaleForRaw(e.NewValue);
+            if (_settings.UiScale == whole) return;
+
+            _settings.UiScale = whole;
+
+            // the window itself is redrawn by FlushScale, at most once a frame; the thumb is
+            // left where the hand has it and settles on a whole percent when the hand lets go
+            if (!_scaleApply.IsEnabled) _scaleApply.Start();
+        }
+
+        /// <summary>
+        /// The percent the hand on the slider is on, read off where the hand is rather than added up
+        /// from the drag's steps: the slider reports one step of the hand at a time, so summing them
+        /// drifted with the speed of the drag and the magnet held or let go at the wrong distance.
+        /// </summary>
+        private double PercentAtPointer()
+        {
+            double width = ScaleSlider.ActualWidth;
+            if (width <= 0) return 100;
+
+            // the thumb cannot travel through its own width, so that much of the track is taken out
+            Thumb part = (ScaleSlider.Template?.FindName("PART_Track", ScaleSlider) as Track)?.Thumb;
+            double thumb = part != null && part.ActualWidth > 0 ? part.ActualWidth : 15;
+
+            double travel = Math.Max(1, width - thumb);
+            double t = Math.Clamp((Mouse.GetPosition(ScaleSlider).X - thumb / 2) / travel, 0, 1);
+
+            return PercentForRaw(t * 100);
+        }
+
+        /// <summary>Puts the thumb back on the 100 % mark while the magnet holds it there.</summary>
+        private void HoldScale()
+        {
+            _settings.UiScale = 100;
+
+            _syncingScale = true;
+            ScaleSlider.Value = RawForScale(100);
+            _syncingScale = false;
+
+            if (!_scaleApply.IsEnabled) _scaleApply.Start();
+        }
+
+        /// <summary>
+        /// Keeps the window reachable after a scale change: a window grown from a spot near the
+        /// bottom right would otherwise put most of itself past the screen's edge.
+        /// </summary>
+        private void KeepWindowOnScreen()
+        {
+            if (_compact) return;
+            if (double.IsNaN(Left) || double.IsNaN(Top)) return;
+
+            var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+
+            Left = Math.Clamp(Left, screen.Left, Math.Max(screen.Left, screen.Right - Width));
+            Top = Math.Clamp(Top, screen.Top, Math.Max(screen.Top, screen.Bottom - Height));
         }
 
         private void ChooseTheme(Palette palette)
@@ -585,6 +865,7 @@ namespace Aviqualizer
 
             _nowTimer.Start();
             _clockTimer.Start();
+            _timelineTimer.Start();
             _ = RefreshNowPlaying();
 
             // the slim bar comes back where it was left, not back in the header centre
@@ -1025,10 +1306,20 @@ namespace Aviqualizer
 
         private void ShowStatus(string text)
         {
-            // confirmations belong to the Settings page, where the button that raises them sits;
-            // a message raised on another tab would only turn up later as stale news
+            // device and startup confirmations belong to the Settings page, where the controls that
+            // raise them sit; a message raised on another tab would only turn up later as stale news
             if (SettingsPage.Visibility != Visibility.Visible) return;
 
+            ShowNotice(text);
+        }
+
+        /// <summary>
+        /// A confirmation from the page itself rather than from Settings: the two reset marks sit on
+        /// the Equalizer and the Processing pages, so their answers are shown wherever the mark is,
+        /// on the same bottom line a hover hint uses.
+        /// </summary>
+        private void ShowNotice(string text)
+        {
             HintLine.BeginAnimation(OpacityProperty, null);
             _statusText = text;
             _statusFading = false;
@@ -1168,6 +1459,17 @@ namespace Aviqualizer
                 return;
             }
 
+            // A station that publishes artist and title itself often packs both into one string —
+            // "Artist - Title" in the title, with no artist at all. They are separated here, so the
+            // bar reads the way the station meant and LRCLIB is given a name and an artist it can
+            // actually find. A live stream is the only case: a player names its tracks itself.
+            if (track.Duration <= TimeSpan.Zero)
+            {
+                (string tagTitle, string tagArtist) = SplitStreamTag(track.Title, track.Artist, track.App);
+                track.Title = tagTitle;
+                track.Artist = tagArtist;
+            }
+
             NowTitleRun.Text = string.IsNullOrWhiteSpace(track.Title) ? track.Artist : track.Title;
             NowArtistRun.Text = string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist)
                 ? string.Empty
@@ -1175,40 +1477,20 @@ namespace Aviqualizer
             // a click we just made wins over a stale playback status
             if (DateTime.UtcNow < _playIntentUntil) track.Playing = _playIntent;
 
-            // Players report their playhead in coarse steps, and some (browsers) freeze it
-            // outright while playing. Only a value that actually changed is news: re-anchor
-            // on that, and let the local clock run in between — a frozen playhead would
-            // otherwise drag the time back every few seconds and restart the lyrics.
-            TimeSpan shown = TrackPosition();
+            // the playhead: a new track starts the clock over, everything else follows the
+            // position the player reports (AlignTimeline), and the local stopwatch carries the
+            // clock between reports
             string key = (track.Title ?? string.Empty) + "|" + (track.Artist ?? string.Empty)
                 + "|" + track.Duration.TotalSeconds;
 
-            bool fresh = !_hasRawPosition || track.Position != _lastRawPosition;
-            _lastRawPosition = track.Position;
-            _hasRawPosition = true;
-
-            bool playingChanged = _trackPlaying != track.Playing;
-            bool jump = key != _trackKey
-                || (fresh && Math.Abs((track.Position - shown).TotalSeconds) > 1.5);
             bool changed = key != _trackKey;
+            if (changed) _hasRawPosition = false;
 
-            if (playingChanged && !jump)
-            {
-                // freeze or resume the clock exactly where it stood
-                _trackStart = shown;
-                _trackWatch.Restart();
-            }
-
-            if (jump)
-            {
-                _trackStart = track.Position;
-                _trackWatch.Restart();
-            }
+            // the clock itself is carried by the timeline poll (see AlignTimeline), which reads
+            // the playhead four times a second: this only re-reads the track's own details
+            UpdateTime();
 
             _trackKey = key;
-            _trackDuration = track.Duration;
-            _trackPlaying = track.Playing;
-            UpdateTime();
             UpdateCompactTrack(track);
 
             if (changed)
@@ -1238,6 +1520,35 @@ namespace Aviqualizer
             }
 
             PushFullScreenTrack();
+        }
+
+        /// <summary>
+        /// Many stations publish the whole tag in one string — "Artist - Title" in the title, with
+        /// no artist at all, or the player's own name filled in for one. The two are separated
+        /// there, so the bar reads the way the station meant and LRCLIB is handed a track name and
+        /// an artist it can actually find. Anything else is left exactly as the station sent it.
+        /// </summary>
+        private static (string Title, string Artist) SplitStreamTag(string title, string artist, string app)
+        {
+            title ??= string.Empty;
+            artist ??= string.Empty;
+
+            string appArtist = string.IsNullOrEmpty(app)
+                ? string.Empty
+                : System.IO.Path.GetFileNameWithoutExtension(app);
+
+            bool noArtist = artist.Length == 0
+                || artist.Equals(appArtist, StringComparison.OrdinalIgnoreCase);
+            if (!noArtist) return (title, artist);
+
+            int dash = title.IndexOf(" - ", StringComparison.Ordinal);
+            if (dash <= 0 || dash + 3 >= title.Length) return (title, artist);
+
+            string left = title.Substring(0, dash).Trim();
+            string right = title.Substring(dash + 3).Trim();
+            if (left.Length == 0 || right.Length == 0) return (title, artist);
+
+            return (right, left);
         }
 
         // ---------- the full-screen wall's own copy of the track and the lyrics ----------
@@ -1351,8 +1662,94 @@ namespace Aviqualizer
 
             TimeSpan position = TrackPosition();
 
-            NowTime.Text = $"{(int)position.TotalMinutes}:{position.Seconds:00}"
+            string text = $"{(int)position.TotalMinutes}:{position.Seconds:00}"
                 + $" / {(int)_trackDuration.TotalMinutes}:{_trackDuration.Seconds:00}";
+
+            // read ten times a second, so the line only changes once a second: writing the same
+            // text again every tick would lay it out ten times for nothing
+            if (NowTime.Text != text) NowTime.Text = text;
+        }
+
+        /// <summary>
+        /// Asks the player for its playhead four times a second. A browser reports it about once
+        /// a second, in whole-second steps, so the moment a new value appears is the moment the
+        /// audio reached it, give or take this poll — and that is what keeps the clock, and the
+        /// line the lyrics are on, level with the music instead of a second or more behind it.
+        /// </summary>
+        private async Task RefreshTimeline()
+        {
+            if (_readingTimeline) return;
+            _readingTimeline = true;
+            try
+            {
+                (bool playing, TimeSpan position, DateTimeOffset updated, TimeSpan duration) =
+                    await _player.TimelineAsync();
+
+                AlignTimeline(position, updated, playing, duration);
+            }
+            finally
+            {
+                _readingTimeline = false;
+            }
+        }
+
+        /// <summary>
+        /// Sets the clock on the playhead the player reports. A player like a browser does not
+        /// tick a clock: it publishes a timeline when the video starts (or is seeked, paused or
+        /// resumed) and then leaves the position where it was. That position is where the audio
+        /// stood at the publish time, so the playhead now is the position plus everything since
+        /// the publish — which is what keeps the clock, and the line the lyrics are on, level
+        /// with the music while the reported value itself never moves. A player that carries no
+        /// publish time falls back to anchoring on each new value and running the watch between.
+        /// </summary>
+        private void AlignTimeline(TimeSpan position, DateTimeOffset updated, bool playing, TimeSpan duration)
+        {
+            if (duration > TimeSpan.Zero) _trackDuration = duration;
+
+            if (_trackDuration <= TimeSpan.Zero)
+            {
+                UpdateTime();
+                return;
+            }
+
+            bool fresh = !_hasRawPosition || position != _lastRawPosition;
+            _lastRawPosition = position;
+            _hasRawPosition = true;
+
+            DateTimeOffset now = DateTimeOffset.Now;
+            bool published = updated.Year > 2000 && now - updated < TimeSpan.FromHours(6);
+
+            if (!published)
+            {
+                // no publish time: only a value that changed says where the audio is, so anchor
+                // there and let the watch run in between
+                if (!fresh && playing == _trackPlaying)
+                {
+                    UpdateTime();
+                    return;
+                }
+
+                _trackStart = position;
+                _trackWatch.Restart();
+                _trackPlaying = playing;
+                UpdateTime();
+                return;
+            }
+
+            TimeSpan reported = position;
+            if (playing)
+            {
+                TimeSpan since = now - updated;
+                if (since > TimeSpan.Zero) reported += since;
+            }
+
+            if (reported < TimeSpan.Zero) reported = TimeSpan.Zero;
+            if (reported > _trackDuration) reported = _trackDuration;
+
+            _trackStart = reported;
+            _trackWatch.Restart();
+            _trackPlaying = playing;
+            UpdateTime();
         }
 
         // ---------- lyrics ----------
@@ -1452,7 +1849,7 @@ namespace Aviqualizer
             // squares off its own top: one card, no seam between them. The bar and the sheet
             // carry no outline in either state (a 1 px border there took the palette's line
             // colour and read as a stray line above the window's bottom corners).
-            NowBar.CornerRadius = open ? new CornerRadius(0, 0, 6, 6) : new CornerRadius(6);
+            NowBar.CornerRadius = open ? new CornerRadius(0, 0, 3, 3) : new CornerRadius(3);
 
             if (open)
             {
@@ -2071,8 +2468,11 @@ namespace Aviqualizer
             => "Volume " + Math.Round(percent).ToString("F0") + "%";
 
         /// <summary>
-        /// The header power switch bypasses the whole chain: the processor returns the
-        /// input untouched while its Enabled flag is false, so this is a true off.
+        /// The header power switch bypasses the whole chain: the processor returns the input
+        /// untouched while its Enabled flag is false, so this is a true off. It also takes the
+        /// equaliser out of the Windows audio path — the speakers are made the default device
+        /// again while it is off, and the cable is put back when it is switched on — so a switched
+        /// off app is not still standing between Windows and the speakers.
         /// </summary>
         private void Power_Toggled(object sender, EventArgs e)
         {
@@ -2081,6 +2481,27 @@ namespace Aviqualizer
             _settings.Enabled = on;
             _settings.Save();
             UpdatePowerTip();
+
+            if (!on)
+            {
+                _routingBeforePowerOff = _routing;
+                if (!_routing) return;
+
+                string speakers = _engine.GetRenderName(_physicalDefaultId);
+                StopRouting();
+
+                // StopRouting says the routing stopped; switching the whole app off deserves its
+                // own line, and the device Windows is playing to is the useful half of it
+                ShowStatus(string.IsNullOrEmpty(speakers)
+                    ? "Equaliser off \u2014 Windows has its own output back."
+                    : "Equaliser off \u2014 Windows is playing straight to \u201c" + speakers + "\u201d.");
+                return;
+            }
+
+            // back on: the cable goes back in if that is how the app was set up
+            if (!_routingBeforePowerOff) return;
+            _routingBeforePowerOff = false;
+            RouteThroughCable();
         }
 
         private void UpdatePowerTip()
@@ -2178,7 +2599,7 @@ namespace Aviqualizer
                 // square the card's right side so card and sheet read as one panel while open. The
                 // dropped right border would hand the content one extra pixel, so the right padding
                 // takes it back: the sliders and their values must not move when the sheet opens.
-                EffectsCard.CornerRadius = new CornerRadius(6, 0, 0, 6);
+                EffectsCard.CornerRadius = new CornerRadius(3, 0, 0, 3);
                 EffectsCard.BorderThickness = new Thickness(1, 1, 0, 1);
                 EffectsCard.Padding = new Thickness(16, 12, 17, 10);
                 EffectsCard.SetResourceReference(Border.BackgroundProperty, "ThemePanel");
@@ -2218,7 +2639,7 @@ namespace Aviqualizer
             {
                 if (!closing || _effectsHelpOpen) return;
 
-                EffectsCard.CornerRadius = new CornerRadius(6);
+                EffectsCard.CornerRadius = new CornerRadius(3);
                 EffectsCard.BorderThickness = new Thickness(1);
                 EffectsCard.Padding = new Thickness(16, 12, 16, 10);
                 EffectsCard.SetResourceReference(Border.BackgroundProperty, "ThemePanelSoft");
@@ -2273,11 +2694,53 @@ namespace Aviqualizer
             if (drop > 0) EffectsHelpSpacer.Height = drop;
         }
 
+        /// <summary>
+        /// The effects card's mark: the five effects and the curve go back to the General preset,
+        /// and the preset list follows it, so the app is left on General rather than on Custom. The
+        /// processing sliders are the other mark's to reset and are not touched here.
+        /// </summary>
         private void ResetEffects_Click(object sender, RoutedEventArgs e)
         {
+            Preset general = _presets.FirstOrDefault(p => p.Name == "General");
+
             _suppress = true;
-            for (int i = 0; i < _tone.Length; i++) _tone[i] = 0;
+
+            if (general != null)
+            {
+                Graph.SetGains(general.Gains ?? new double[AudioProcessor.BandCount]);
+                _tone[0] = general.Clarity;
+                _tone[1] = general.Ambience;
+                _tone[2] = general.Surround;
+                _tone[3] = general.DynamicBoost;
+                _tone[4] = general.BassBoost;
+            }
+            else
+            {
+                Graph.SetGains(new double[AudioProcessor.BandCount]);
+                for (int i = 0; i < _tone.Length; i++) _tone[i] = 0;
+            }
+
             SyncToneSliders();
+            _suppress = false;
+
+            PushTone();
+
+            if (general != null)
+            {
+                SelectPreset(general);
+                CurrentPresetText.Text = "Current: " + general.Name;
+            }
+
+            ShowNotice("Reset Effects & Preset back to General");
+        }
+
+        /// <summary>
+        /// The processing card's mark: these four sliders and nothing else. The effects, the curve
+        /// and the preset the app is on are left exactly as they are.
+        /// </summary>
+        private void ResetProcessing_Click(object sender, RoutedEventArgs e)
+        {
+            _suppress = true;
             LevelingSlider.SetValueSilent(0);
             MasterGainSlider.SetValueSilent(0);
             FilterQSlider.SetValueSilent(1);
@@ -2285,7 +2748,7 @@ namespace Aviqualizer
             _suppress = false;
 
             PushTone();
-            TouchCustom();
+            ShowNotice("Processing sliders reset");
         }
 
         private void SavePreset_Click(object sender, RoutedEventArgs e)
@@ -2487,8 +2950,20 @@ namespace Aviqualizer
             if (!_routing) return;
 
             _routing = false;
-            if (!string.IsNullOrEmpty(_physicalDefaultId))
-                DefaultDevice.Set(_physicalDefaultId);
+
+            // the device that was default before routing took over. If that spot was never
+            // recorded, the one the output box points at is the same thing: the speakers the user
+            // chose to listen through.
+            string restore = _physicalDefaultId;
+            if (string.IsNullOrEmpty(restore)
+                && DeviceCombo.SelectedItem is DeviceItem item
+                && !VirtualCable.IsVirtual(item.Name))
+            {
+                restore = item.Id;
+            }
+
+            if (!string.IsNullOrEmpty(restore))
+                DefaultDevice.Set(restore);
 
             _physicalDefaultId = null;
         }
@@ -3202,11 +3677,23 @@ namespace Aviqualizer
         {
             if (!_compactLyric) return;
 
-            if (_lyricIndex < 0 || _lyricIndex >= _lyricTexts.Count)
+            // a stop takes the clock back to the very start, which is no line at all: the bar keeps
+            // the line it sang last rather than going back to the track text, so the words are not
+            // cut off as the music stops. A seek while playing still shows the track, as before,
+            // and a new track clears the sheet, so this only ever holds this track's own words.
+            int index = _lyricIndex;
+            if (!_trackPlaying && _compactLyricSung >= 0 && _compactLyricSung < _lyricTexts.Count
+                && (index < 0 || index >= _lyricTexts.Count))
+            {
+                index = _compactLyricSung;
+            }
+
+            if (index < 0 || index >= _lyricTexts.Count)
             {
                 CompactLyricHost.Visibility = Visibility.Collapsed;
                 CompactTrack.Visibility = Visibility.Visible;
                 _compactLyricSung = -99;
+                _compactLyricHeld = false;
                 return;
             }
 
@@ -3222,16 +3709,28 @@ namespace Aviqualizer
             // flickering between two of them. A jump of more than a line is a seek and is taken.
             if (_compactLyricSung >= 1 && _lyricIndex == _compactLyricSung - 1) return;
 
-            if (_lyricIndex != _compactLyricSung)
+            if (index != _compactLyricSung)
             {
                 // a line the row is already on is walked to; a jump - a seek, a new sheet - is taken
                 // as it lies, because there is nothing to walk from
                 int previous = _compactLyricSung;
-                _compactLyricSung = _lyricIndex;
+                _compactLyricSung = index;
 
-                PaintCompactLyricRow(_lyricIndex, previous);
+                PaintCompactLyricRow(index, previous);
                 CentreCompactLyricRow(previous >= 0);
+                return;
             }
+
+            // the music stopped on the line it was singing: that line is held in the middle,
+            // whole, rather than left half-way to the next one where the bar's edge cut it off
+            if (!_trackPlaying)
+            {
+                if (!_compactLyricHeld) CentreCompactLyricRow(false);
+                return;
+            }
+
+            // the music started again on the line that was being held: it drifts on from the middle
+            if (_compactLyricHeld) CentreCompactLyricRow(true);
         }
 
         /// <summary>
@@ -3263,6 +3762,7 @@ namespace Aviqualizer
 
                 // a brush of its own, so the accent can cross-fade in and out of it
                 line.Foreground = new SolidColorBrush(BrushColor("ThemeTextBright"));
+                line.Opacity = CompactLyricDim;
 
                 CompactLyricRows.Children.Add(line);
                 _compactLyricLines.Add(line);
@@ -3287,6 +3787,9 @@ namespace Aviqualizer
             TextBlock line = _compactLyricLines[index];
             Color target = BrushColor(singing ? "ThemeAccentStrong" : "ThemeTextBright");
 
+            // every line is read at full strength: the accent marks the sung one (see CompactLyricDim)
+            line.Opacity = 1;
+
             if (line.Foreground is not SolidColorBrush brush || brush.IsFrozen)
             {
                 line.Foreground = new SolidColorBrush(target);
@@ -3309,8 +3812,11 @@ namespace Aviqualizer
         {
             for (int i = 0; i < _compactLyricLines.Count; i++)
             {
+                bool singing = i == _compactLyricSung;
+
                 _compactLyricLines[i].Foreground = new SolidColorBrush(
-                    BrushColor(i == _compactLyricSung ? "ThemeAccentStrong" : "ThemeTextBright"));
+                    BrushColor(singing ? "ThemeAccentStrong" : "ThemeTextBright"));
+                _compactLyricLines[i].Opacity = 1;
             }
         }
 
@@ -3331,8 +3837,19 @@ namespace Aviqualizer
             double here = CompactLyricTarget(index);
             double next = index + 1 < _compactLyricLines.Count ? CompactLyricTarget(index + 1) : here;
 
+
             CompactLyricShift.BeginAnimation(TranslateTransform.XProperty, null);
             CompactLyricShift.X = here;
+
+            // the music stopped on this line: it is held in the middle, whole, instead of being
+            // left half-way to the next one, where the bar's edge would cut it off
+            if (!_trackPlaying)
+            {
+                _compactLyricHeld = true;
+                return;
+            }
+
+            _compactLyricHeld = false;
 
             // the last line of a sheet has nothing following it to pace by, so it is simply held
             double seconds = NextLyricIn(index) / 1000;
@@ -3348,21 +3865,58 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// Both ends of the bar fade: the line already sung leaves by the spectrum, the line to come
-        /// arrives from the right, and neither is sliced off mid-letter. The fade is a fixed number of
-        /// pixels, so it stays where it is however long the bar is pulled out.
+        /// Only the two edges of the bar fade, the bar being the strip from the spectrum panel to
+        /// the volume panel: the words already sung go out on the left, the ones to come arrive
+        /// on the right. The fades stop at the letters of the line being sung, so neither of its
+        /// ends is ever dimmed — it is read whole even when it is wider than the bar or sitting
+        /// still — and the fade is a fixed number of pixels, so it stays where it is however
+        /// long the bar is pulled out.
         /// </summary>
         private void UpdateCompactLyricFade()
         {
             double width = CompactLyricHost.ActualWidth;
             if (width < 1) return;
 
-            double fade = Math.Min(CompactLyricFade, width / 3) / width;
+            double fade = Math.Min(CompactLyricFade, width / 3);
 
-            var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            // where the sung line's own letters end on the bar; with no line yet the whole bar
+            // is left alone
+            int index = _compactLyricSung;
+            if (index < 0 || index >= _compactLyricLines.Count)
+            {
+                CompactLyricHost.OpacityMask = null;
+                return;
+            }
+
+            double before = 0;
+            for (int i = 0; i < index; i++) before += LineWidth(_compactLyricLines[i]) + CompactLyricGap;
+
+            double right = CompactLyricShift.X + before + LineWidth(_compactLyricLines[index]);
+
+            // the left edge always fades: a line already sung drifts out through it, so the words
+            // go out with the bar's edge instead of being cut off there. The right edge gives way
+            // to the line, so the last word of the line being sung is never dimmed.
+            double leftEnd = Math.Min(fade, width) / width;
+            double rightEnd = Math.Clamp(Math.Max(right, width - fade), 0, width) / width;
+
+            if (leftEnd <= 0.0001 && rightEnd >= 0.9999)
+            {
+                CompactLyricHost.OpacityMask = null;
+                return;
+            }
+
+            // the fade is drawn in the bar's own pixels: a relative brush follows whatever box the
+            // border's rendering bounds turn out to be, and the row, wider than the bar on purpose,
+            // stretched that box along with itself and pulled the fade in over the words
+            var mask = new LinearGradientBrush
+            {
+                MappingMode = BrushMappingMode.Absolute,
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(width, 0)
+            };
             mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
-            mask.GradientStops.Add(new GradientStop(Colors.White, fade));
-            mask.GradientStops.Add(new GradientStop(Colors.White, 1 - fade));
+            mask.GradientStops.Add(new GradientStop(Colors.White, leftEnd));
+            mask.GradientStops.Add(new GradientStop(Colors.White, rightEnd));
             mask.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
 
             CompactLyricHost.OpacityMask = mask;
@@ -3396,12 +3950,18 @@ namespace Aviqualizer
         }
 
         /// <summary>
-        /// The bar was pulled wider or narrower by its sides. The spectrum keeps its own length and
-        /// the words take the difference; the new length belongs to this screen, as the spot does.
+        /// The bar was pulled wider or narrower by its sides. The words are read whole before the
+        /// spectrum is given its length: a bar too narrow for both lends the spectrum less, and the
+        /// words keep the room their line needs with the fades clear of it. The new length belongs
+        /// to this screen, as the spot does.
         /// </summary>
         private void CompactBar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (!_compact || !e.WidthChanged) return;
+
+            // the logo, the bar's own margins, the volume and the transport keep their lengths
+            double room = e.NewSize.Width - CompactChrome - CompactWordsMin;
+            CompactMeterPanel.Width = Math.Clamp(room, CompactMeterMin, CompactSpectrum);
 
             // the reading point is the middle of the words, and both fades, have just moved
             UpdateCompactLyricFade();

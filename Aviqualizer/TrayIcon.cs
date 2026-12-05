@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace Aviqualizer
 {
@@ -46,6 +47,15 @@ namespace Aviqualizer
         private IntPtr _icon;
         private bool _attached;
 
+        // Explorer says this after it restarts: every notification-area icon went with the old
+        // taskbar and has to be put back
+        private static readonly int TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
+
+        // a logon can start the app before the notification area exists, so the shell refuses
+        // the icon until it is up; it is tried again until it takes
+        private DispatcherTimer _retry;
+        private int _retries;
+
         public bool IsAttached => _attached;
 
         public void Attach(Window window)
@@ -56,6 +66,13 @@ namespace Aviqualizer
 
             _icon = ExtractIcon(IntPtr.Zero, Environment.ProcessPath, 0);
 
+            AddIcon();
+            if (!_attached) RetryAttach();
+        }
+
+        /// <summary>Puts the icon in the notification area; false while the shell is not up.</summary>
+        private bool AddIcon()
+        {
             NOTIFYICONDATA data = CreateData();
             data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
             data.uCallbackMessage = WM_TRAYICON;
@@ -63,6 +80,33 @@ namespace Aviqualizer
             data.szTip = "Aviqualizer";
 
             _attached = Shell_NotifyIcon(NIM_ADD, ref data);
+            return _attached;
+        }
+
+        /// <summary>
+        /// Tries the icon again, two seconds apart, for about a minute: the start-with-Windows
+        /// entry runs before Explorer's notification area exists, and a refused icon was never put
+        /// back on its own, so the app ran with nothing on screen at all.
+        /// </summary>
+        private void RetryAttach()
+        {
+            if (_retry != null) return;
+
+            _retries = 0;
+
+            _retry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _retry.Tick += (_, __) =>
+            {
+                if (AddIcon() || ++_retries >= 30) StopRetry();
+            };
+
+            _retry.Start();
+        }
+
+        private void StopRetry()
+        {
+            _retry?.Stop();
+            _retry = null;
         }
 
         /// <summary>
@@ -99,6 +143,8 @@ namespace Aviqualizer
 
         public void Dispose()
         {
+            StopRetry();
+
             if (_attached)
             {
                 NOTIFYICONDATA data = CreateData();
@@ -131,6 +177,15 @@ namespace Aviqualizer
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (TaskbarCreated != 0 && msg == TaskbarCreated)
+            {
+                // Explorer restarted: the icon went with the old notification area, so it is
+                // added again, and retried if the new taskbar is not ready yet
+                AddIcon();
+                if (!_attached) RetryAttach();
+                return IntPtr.Zero;
+            }
+
             if (msg != WM_TRAYICON) return IntPtr.Zero;
 
             int mouse = (int)(lParam.ToInt64() & 0xFFFF);
@@ -208,6 +263,9 @@ namespace Aviqualizer
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern bool Shell_NotifyIcon(int message, ref NOTIFYICONDATA data);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int RegisterWindowMessage(string text);
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr ExtractIcon(IntPtr instance, string exeFileName, int iconIndex);

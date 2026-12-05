@@ -21,8 +21,8 @@ namespace Aviqualizer.Controls
         // [band] — band 0 is the quiet end, band 2 the loud end
         private static readonly SolidColorBrush[] Lit = new SolidColorBrush[3];
 
-        // the unlit tail: one dim colour in the hue themes, but retro keeps the ladder's own
-        // three dims so the green / yellow / red zones stay visible on a quiet bar
+        // the unlit tail: three dims, one per band, so the ladder's zones stay visible on a
+        // quiet bar in every palette
         private static readonly SolidColorBrush[] Dim = new SolidColorBrush[3];
         private static SolidColorBrush Tail;
         private static bool BandedTail;
@@ -58,12 +58,16 @@ namespace Aviqualizer.Controls
             }
 
             // theme palette, the same three bands the visualiser uses
-            Lit[0] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0x8A, 0x22)));
-            Lit[1] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xC4, 0x6A)));
-            Lit[2] = Frozen(Theme.Shift(Color.FromRgb(0xFF, 0xF6, 0xEA)));
+            Lit[0] = Frozen(Theme.BandColor(0));
+            Lit[1] = Frozen(Theme.BandColor(1));
+            Lit[2] = Frozen(Theme.BandColor(2));
 
-            Tail = Frozen(Theme.Shift(Color.FromRgb(0x3A, 0x1B, 0x06)));
-            BandedTail = false;
+            // the blocks behind the lit ones keep those same three tones, as retro's do, so the
+            // ladder reads in three colours on a quiet bar rather than one flat dim
+            for (int band = 0; band < 3; band++) Dim[band] = Frozen(Behind(Theme.BandColor(band)));
+
+            Tail = Dim[0];
+            BandedTail = true;
         }
 
         public StereoMeterView()
@@ -137,6 +141,12 @@ namespace Aviqualizer.Controls
                     new Rect(offset + at * pitch, y, side, h));
             }
         }
+
+        /// <summary>A lit tone as the block behind it is drawn: dark, but keeping the tone's hue.</summary>
+        private static Color Behind(Color tone) => Color.FromRgb(
+            (byte)Math.Round(tone.R * 0.22 + 4),
+            (byte)Math.Round(tone.G * 0.22 + 4),
+            (byte)Math.Round(tone.B * 0.22 + 4));
 
         /// <summary>The quiet / middle / loud band that a segment belongs to.</summary>
         private static int BandAt(int index, int steps)

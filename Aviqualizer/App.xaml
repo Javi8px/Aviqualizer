@@ -312,7 +312,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -333,7 +333,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -361,7 +361,7 @@
                     <ControlTemplate TargetType="Button">
                         <!-- outlined buttons wear the matte black bezel in every theme: a palette-
                              tinted rim read as a coloured line around an otherwise neutral button -->
-                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="3" Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{StaticResource BezelBlackRim}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -399,7 +399,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="3" Padding="{TemplateBinding Padding}"
                                 Background="{DynamicResource ButtonFill}"
                                 BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
                             <Border.Effect>
@@ -425,7 +425,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="3" Padding="{TemplateBinding Padding}"
                                 Background="{DynamicResource TabPillGreen}"
                                 BorderBrush="{DynamicResource ThemePale}" BorderThickness="1">
                             <Border.Effect>
@@ -498,9 +498,26 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Bd" CornerRadius="3"
                                 Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
-                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            <Grid>
+                                <!-- the bevel from Design mocks/buttons.png: four 1 px steps that darken
+                                     towards the rim, drawn as black washes over the tab's own fill so
+                                     each step keeps the fill's hue instead of drifting to brown. Only
+                                     the checked tab wears it; the mock's squared corners come from
+                                     the 3 px radii on the border and the steps. -->
+                                <Grid x:Name="Bevel" IsHitTestVisible="False" Visibility="Collapsed">
+                                    <Border CornerRadius="3" BorderThickness="1" BorderBrush="#80000000"/>
+                                    <Border CornerRadius="2.7" BorderThickness="1" BorderBrush="#64000000" Margin="1"/>
+                                    <Border CornerRadius="2.4" BorderThickness="1" BorderBrush="#36000000" Margin="2"/>
+                                    <Border CornerRadius="2.1" BorderThickness="1" BorderBrush="#0A000000" Margin="3"/>
+                                </Grid>
+                                <!-- the padding belongs to the label only: the bevel has to reach the
+                                     pill's own edges, so it is not pushed in by the 22 px side padding -->
+                                <Border Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <!-- the tab keeps its black interior under the pointer: only the rim and
@@ -523,6 +540,7 @@
                                     <Condition Property="IsChecked" Value="True"/>
                                     <Condition Property="Tag" Value="green"/>
                                 </MultiTrigger.Conditions>
+                                <Setter TargetName="Bevel" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillGreen}"/>
                                 <Setter TargetName="Bd" Property="Effect">
                                     <Setter.Value>
@@ -536,6 +554,7 @@
                                     <Condition Property="IsChecked" Value="True"/>
                                     <Condition Property="Tag" Value="yellow"/>
                                 </MultiTrigger.Conditions>
+                                <Setter TargetName="Bevel" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillYellow}"/>
                                 <Setter TargetName="Bd" Property="Effect">
                                     <Setter.Value>
@@ -549,6 +568,7 @@
                                     <Condition Property="IsChecked" Value="True"/>
                                     <Condition Property="Tag" Value="red"/>
                                 </MultiTrigger.Conditions>
+                                <Setter TargetName="Bevel" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabPillRed}"/>
                                 <Setter TargetName="Bd" Property="Effect">
                                     <Setter.Value>
@@ -783,7 +803,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="5"
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
@@ -810,7 +830,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="5"
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3"
                                 Padding="{TemplateBinding Padding}">
                             <!-- the names share one column width across every row, so the
                                  explanations all start on the same left edge, a tab's gap after
@@ -866,7 +886,7 @@
                                              state the bar is about to take -->
                                         <Border x:Name="Bd" Background="{DynamicResource ThemePanelSoft}"
                                                 BorderBrush="{StaticResource BezelBlackRim}"
-                                                BorderThickness="1" CornerRadius="6">
+                                                BorderThickness="1" CornerRadius="3">
                                             <!-- ThemePale was never a palette key, so the chevron drew
                                                  nothing; with the field bare it is the only cue that
                                                  the bar opens, so it takes the muted text colour -->
@@ -910,9 +930,9 @@
                                      smoke sits on a solid black backing; on its own it would let the
                                      bars show straight through the rows -->
                                 <Grid MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <Border Background="{DynamicResource ThemePanel}" CornerRadius="0,0,6,6"/>
+                                    <Border Background="{DynamicResource ThemePanel}" CornerRadius="0,0,3,3"/>
                                     <Border Background="{DynamicResource ThemePanelSoft}" BorderBrush="{DynamicResource OutsideRim}" BorderThickness="1,0,1,1"
-                                            CornerRadius="0,0,6,6" Padding="5">
+                                            CornerRadius="0,0,3,3" Padding="5">
                                         <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
                                             <ItemsPresenter/>
                                         </ScrollViewer>
@@ -954,7 +974,7 @@
                     <ControlTemplate TargetType="TextBox">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="6">
+                                BorderThickness="1" CornerRadius="3">
                             <!-- the rim does not change when the field takes the caret: the black
                                  plate and its matte bezel are the resting and the typing state alike -->
                             <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
@@ -1009,7 +1029,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" CornerRadius="8" Margin="0,0,0,4"
+                        <Border x:Name="Bd" CornerRadius="3" Margin="0,0,0,4"
                                 Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>

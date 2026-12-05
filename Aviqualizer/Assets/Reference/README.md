@@ -47,6 +47,24 @@ Drawn at its native 32 px and scaled up, so the ring and glyph keep their real w
 `power-<palette>-on.png` and `power-<palette>-off.png` for all seven palettes. Off is the neutral
 grey for the hue themes and red for retro; on takes the palette's accent.
 
+## buttons/ — the checked header tab, 960 × 368 PNG, one per palette
+
+The tab as the window draws it: the squared bevel and the left-to-right ramp, captured at 8× from
+its real 120 × 46 crop of the header strip, so the strip's own plate is in the picture too.
+
+`tab-orange.png` `tab-pink.png` `tab-blue.png` `tab-green.png` `tab-red.png` `tab-purple.png`
+`tab-retro.png`
+
+Retro keeps the ladder's flat colour with black ink; every other palette wears the shifted ember
+ramp with the light ink.
+
+## tab-buttons.png — the header-tab mock, 90 × 21 PNG
+
+The hand-drawn reference the checked header tabs follow: squared corners, a four-step rim that
+darkens inwards, and a face that brightens from left to right. The only picture on this shelf the
+app did not draw — the window builds the same bevel out of the tab's own fill rather than the
+mock's flat browns (see `Theme.TabCentreGradient`), so the rim keeps the palette's hue.
+
 ## Palettes
 
 `orange` (reference, hue 24), `pink` (330), `blue` (205), `green` (140), `red` (2),
